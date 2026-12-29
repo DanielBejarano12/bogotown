@@ -15,6 +15,7 @@ export const realistas=new URLSearchParams(globalThis.location?.search||'').get(
  ['mujer05',3,3],['oficinaf04',3,3],['mujer09',3,2],['mujer68',3,2],['oficinaf01',3,1]
 ]
 const pendientes=new Map()
+export const personaPedida=tipo=>pendientes.has(tipo)
 const mapaDe=m=>m.scene.getObjectByProperty('isSkinnedMesh',true).material.map
 
 // Conservar la escena original, las texturas y los clips. El parser y el
