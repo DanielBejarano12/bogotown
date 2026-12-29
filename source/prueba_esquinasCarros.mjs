@@ -1,5 +1,5 @@
 // node source/prueba_esquinasCarros.mjs
-// A pie se pasa junto a la esquina de un carro sin quedar trabado. Entre carros la medida no cambia.
+// A pie se pasa junto a la esquina y al costado de un carro sin quedar trabado. Entre carros la medida no cambia.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const codigo=readFileSync(new URL('../dist/espacio.js',import.meta.url),'utf8')
@@ -26,6 +26,34 @@ for(const a of [.4,.6,.78,.9,1.1]){
   assert.ok(!choca(x,z),'nunca queda metido en un carro')
  }
  assert.ok(hypot(x-x0,z-z0)>4,'con rumbo '+a+' sale del hueco: '+hypot(x-x0,z-z0).toFixed(2)+' m')
+}
+
+// Contra el costado de un carro girado se sigue a lo largo, sin meterse. Corre el paso real de control.js.
+const control=readFileSync(new URL('../dist/control.js',import.meta.url),'utf8')
+const i=control.indexOf('function rodear'),j=control.indexOf('export function step',i);assert.ok(i>0&&j>i)
+const actor={x:0,z:0,nivel:0}
+let estorbo
+const toca=(x,z,r)=>tocaAuto(estorbo,x,z,r)
+const rodear=new Function('actor','hypot','cos','sin','tocaVehiculo','tocaAlto',control.slice(i,j)+'\nreturn rodear')(actor,hypot,cos,sin,toca,()=>false)
+function caminar(a,velocidad,cuadros){
+ const dx=sin(a)*velocidad/60,dz=-cos(a)*velocidad/60
+ for(let n=0;n<cuadros;n++){
+  const hx=toca(actor.x+dx,actor.z,PIE),hz=toca(hx?actor.x:actor.x+dx,actor.z+dz,PIE)
+  const walk=hypot(hx?0:dx,hz?0:dz),x=actor.x,z=actor.z,q=hx||hz?rodear(dx,dz,walk,toca):null
+  if(q)Object.assign(actor,q)
+  else{if(!hx)actor.x+=dx;if(!hz)actor.z+=dz}
+  assert.ok(!toca(actor.x,actor.z,PIE),'nunca queda metido en un carro')
+  assert.ok(hypot(actor.x-x,actor.z-z)<=velocidad/60+1e-9,'no camina más rápido')
+ }
+}
+for(let grados=0;grados<180;grados+=7.5)for(const lado of [1,-1])for(const desvio of [0,30,45,60,75])for(const velocidad of [1.7,5.25]){
+ const a=grados*PI/180,u=cos(a),v=sin(a),b=desvio*PI/180
+ estorbo={x:0,z:0,a,contorno:{ancho:1,largo:9,centro:0}}
+ Object.assign(actor,{x:u*1.35,z:v*1.35})
+ caminar(a-PI/2+lado*b,velocidad,60)
+ const largo=lado*(-actor.x*v+actor.z*u)*-1,ideal=velocidad*sin(b)
+ if(!desvio)assert.ok(abs(largo)<.15,'de frente al costado se detiene: '+largo.toFixed(2))
+ else assert.ok(largo>ideal*.6,`carro a ${grados}°, desvío ${lado*desvio}°, a ${velocidad} m/s: ${largo.toFixed(2)} de ${ideal.toFixed(2)} m`)
 }
 
 // Alrededor de un carro, en cualquier rumbo: de frente y de costado mide lo de siempre; sólo cambian las esquinas.
