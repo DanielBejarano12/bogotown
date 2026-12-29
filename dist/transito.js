@@ -1,6 +1,7 @@
 import {numeroCarriles} from './demarcacion.js'
 // Reutiliza los coches del núcleo en las calles de los sectores cercanos.
-import {traffic,cars,moveTraffic,mostrarAutos} from './cars.js'
+import {traffic,cars,moveTraffic,mostrarAutos,rotularBus} from './cars.js'
+import {cargarRutas,candidatoBus,rutaEn} from './rutasBus.js'
 import {ubicarAuto,cabeAuto} from './espacio.js'
 import {enCarrilTM} from './carrilTM.js'
 import {permiteParqueoEnDosSentidos} from './parqueados.js'
@@ -62,6 +63,7 @@ function devolver(q){
  q.obj.visible=!q.reincorporar
  q.obj.rotation.x=q.obj.rotation.z=0
  circulando.delete(q)
+ if(q.bus?.propia)rotularBus(q,q.bus.propia)
  // El dual no tiene circuito en el núcleo: queda guardado hasta volver a salir.
  if(q.soloExterior){q.inactivo=true;q.obj.visible=false;q.x=q.z=1e5}
 }
@@ -426,6 +428,8 @@ function colocar(q,p,{s,d,extra}){
  r.v=r.vel*.9
  restablecer(q);q.subterraneo=capa;q.nivelRuta=nivelRuta;q.nivel=h;q.inactivo=false
  ubicarAuto(q,x,z,a);q.obj.visible=true;q.reincorporar=false;circulando.set(q,r)
+ // Cuando falta el dato de la avenida o el sentido, conservar el letrero original.
+ if(q.bus?.propia)rotularBus(q,rutaEn(s.nombre,x,z,s.u,s.v,serie)??q.bus.propia)
  return true
 }
 function quitarDelIndice(ficha){
@@ -880,8 +884,8 @@ function simular(p,dt,vecinas){
    for(const q of traffic){
     if(q===p.seat||!q.exterior||q.desplazado===true||circulando.has(q)||q.ambulancia&&!q.turno)continue
     if(q.bus){
-     // Solo un candidato de su corredor; sin él, el bus espera sin gastar los de los carros.
-     const k=candidatos.findLastIndex(c=>!c.extra&&enCorredor(q.bus,c.s))
+     if(q.bus.propia)cargarRutas()
+     const k=candidatoBus(candidatos,q.bus,enCorredor)
      if(k<0)continue
      intentos--
      const candidato=candidatos.splice(k,1)[0]
