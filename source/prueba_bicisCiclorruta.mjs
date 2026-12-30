@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {gunzipSync} from 'node:zlib'
 const {carriles}=await import('../dist/carriles.js'),bicis=carriles()
-const B=await import('../dist/bicisCiclorruta.js'),V=await import('../dist/carrileraNovena.js')
+const B=await import('../dist/carriles.js'),V=await import('../dist/carrileraNovena.js')
 const eje=[]
 for(const id of ['-10_-39','-10_-38','-9_-38']){
  const d=JSON.parse(gunzipSync(await readFile(new URL('../dist/ciudad/urbana/'+id+'.bin',import.meta.url)))),zonas=d[2].map(([t,r])=>[t,r.map(p=>[p[0]/10,p[1]/10])])

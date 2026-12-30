@@ -41,7 +41,6 @@ import {deportistas} from './deportistas.js'
 import {desgaste,humoCompartido} from './desgaste.js'
 import {plano94} from './ramales94.js'
 import {mapa} from './mapa.js'
-import {guia} from './rutas.js'
 import {ejesMini,nombresMini} from './cartografia.js'
 import {nombreTroncal,pintarTroncal} from './viasTroncal.js'
 import {iniciar,montarThree} from './chico.js'
@@ -60,8 +59,6 @@ import {senales} from './semaforos.js'
 import {pulsoDe,dormirAutos} from './pulsoCiudad.js'
 import {createRides,updateRides,pilotos,pintarPilotos,pose as posePiloto} from './rides.js'
 import {crearRestos} from './restosChoque.js'
-import {sangre} from './sangre.js'
-import {herirConductor,tocarConductor} from './conductorHerido.js'
 import {actor as p,vehiculoAccion,ocupado,step,reset,blocked,enter} from './control.js'
 import {misiones} from './misiones.js'
 import {trabajos} from './trabajos.js'
@@ -515,7 +512,9 @@ const tercera=opciones.get('camara')==='3'||opciones.get('camara')!=='1'&&
 const desgasteAutos=desgaste(T,scene,patrullas)
 const restos=crearRestos(T,scene,humoCompartido)
 restos.estrenar(true);addEventListener('juego-listo',()=>restos.estrenar(false),{once:true})
-const heridas=sangre(T,scene)
+// Las heridas llegan después de abrir: nadie dispara en el primer segundo.
+let heridas=null,conductor=null
+Promise.all([import('./sangre.js'),import('./conductorHerido.js')]).then(([s,c])=>{heridas=s.sangre(T,scene);conductor=c}).catch(e=>console.warn('Sin heridas.',e))
 // Con el carro andando el conductor acelera; averiado, se baja y corre.
 function reaccionar(c,conducido){
  if(!conducido||c.caido)return
@@ -529,15 +528,15 @@ function contacto(x,y,z,tx,ty,tz,r=0){
  if(auto){
   const {auto:c,golpe}=auto
   // La bala que entra a la cabina le da a quien maneja. Los puños (r mayor) sólo abollan.
-  const herido=r<.15&&alVolante(c)?tocarConductor(T,c,x,y,z,tx,ty,tz):null
+  const herido=r<.15&&conductor&&alVolante(c)?conductor.tocarConductor(T,c,x,y,z,tx,ty,tz):null
   auto.cabeza=herido?.cabeza
   auto.golpe=d=>{
    const conducido=alVolante(c)
    let delito=null
    if(herido){
-    delito=herirConductor(c,d,p.movilidad.reloj)
+    delito=conductor.herirConductor(c,d,p.movilidad.reloj)
     const L=hypot(tx-x,tz-z)||1
-    heridas.brote(x+(tx-x)*herido.t,y+(ty-y)*herido.t,z+(tz-z)*herido.t,(tx-x)/L,(tz-z)/L)
+    heridas?.brote(x+(tx-x)*herido.t,y+(ty-y)*herido.t,z+(tz-z)*herido.t,(tx-x)/L,(tz-z)/L)
    }
    // El tiro en la cabeza mata a la persona, no destruye el carro.
    if(golpe(Math.min(d,34))&&sound)ruidos.pinchazo()
@@ -564,7 +563,7 @@ function contacto(x,y,z,tx,ty,tz,r=0){
   elegido.carne=true
   elegido.golpe=d=>{
    const tipo=golpe.call(elegido,d)
-   if(r<.15){const L=hypot(tx-x,tz-z)||1;heridas.brote(x+(tx-x)*t,y+(ty-y)*t,z+(tz-z)*t,(tx-x)/L,(tz-z)/L,elegido.cabeza?18:10)}
+   if(r<.15){const L=hypot(tx-x,tz-z)||1;heridas?.brote(x+(tx-x)*t,y+(ty-y)*t,z+(tz-z)*t,(tx-x)/L,(tz-z)/L,elegido.cabeza?18:10)}
    if(!civil)return tipo
    if(tipo){elegido.baja=tipo==='bajaPeaton';ley.crimen(tipo);return 'delito'}
   }
@@ -687,7 +686,7 @@ async function viajar(x,z,a,pitch,nombre,reinicio=false,tablero=0,porMapa=false)
  try{
  await Promise.all([ciudad.centrar(x,z),piso.preparar(x,z)])
  await traerAvioneta(x,z)
- if(reinicio){camello.fallar();ultimoAuto=null;ley.limpiar();limpiarTransito();patios.limpiar();parqueo.limpiar();desgasteAutos.limpiar();heridas.limpiar();reset();aparecer(reinicio);piso.instalar();jugador.reiniciar();hood=false;updateUI();uiTime=-1e4;return}
+ if(reinicio){camello.fallar();ultimoAuto=null;ley.limpiar();limpiarTransito();patios.limpiar();parqueo.limpiar();desgasteAutos.limpiar();heridas?.limpiar();reset();aparecer(reinicio);piso.instalar();jugador.reiniciar();hood=false;updateUI();uiTime=-1e4;return}
  let encontrado=false
  const libreLlegada=(X,Z)=>{
   // Se llega a pie: el andén del tablero también sirve.
@@ -744,7 +743,10 @@ async function aCabecera(){
 }
 const prediosChico=[null,data[0]]
 // A dónde lleva la línea del mapa: la marca que puso el jugador o, si no hay, lo que pide el encargo.
-const guiaRuta=guia({alCambiar:()=>navegacion.refrescar()})
+// La ruta por las calles también llega después; mientras, el mapa sigue sin línea.
+let guia=null
+const guiaRuta={get trazo(){return guia?.trazo},get metros(){return guia?.metros},get version(){return guia?.version??0},actualizar(...a){guia?.actualizar(...a)},pintar(...a){guia?.pintar(...a)}}
+import('./rutas.js').then(m=>{guia=m.guia({alCambiar:()=>navegacion.refrescar()})}).catch(e=>console.warn('Sin rutas en el mapa.',e))
 const destinoRuta=()=>{
  const m=navegacion.marca
  if(m)return {x:m[2],z:m[3]}
@@ -1420,7 +1422,7 @@ function tick(now){
   if(autoSirena)llevarSirena()
   if(pitando)sostenerPito()
   sirenasDelTrafico()
-  desgasteAutos.actualizar(dt,p);heridas.actualizar(dt,p,malos.lista)
+  desgasteAutos.actualizar(dt,p);heridas?.actualizar(dt,p,malos.lista)
   if(!quieta){
   vida(p,dt,now,entorno)
   coches.actualizar(dt,p,entorno,!cargaInicial.hidden)

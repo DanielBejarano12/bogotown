@@ -9,12 +9,12 @@ import {excavado} from './desniveles.js'
 import {rutaPeatonal} from './carriles.js'
 import {separadores} from './franjaSeparador.js'
 import {bloqueo,carrilParalelo,fueraCalzada} from './espacio.js'
-import {cambios,tocaPoste} from './postesAnden.js'
+import {cambios,tocaPoste} from './calzadaCerrada.js'
 import {enCorredor} from './cierreBavaria.js'
 import {T,scene,mobile,hour} from './render.js'
 import {cars,sports} from './cars.js'
 import {modeloPersona,escenaEditable,personaDe,anticiparPersona} from './modelosPersonas.js'
-import {entraAlTren,pasosTren} from './pasoTren.js'
+import {entraAlTren,pasosTren} from './calzadaCerrada.js'
 
 export async function bytes(file,signal){
  const r=await fetch('calle/'+file+'.bin'+(file==='coupe'?'?m=cpe2':''),{signal})

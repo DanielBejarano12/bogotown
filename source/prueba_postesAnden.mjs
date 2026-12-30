@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {gunzipSync} from 'node:zlib'
 import {rutaPeatonal} from '../dist/carriles.js'
-import {cambios,ponerPostes,tocaPoste} from '../dist/postesAnden.js'
+import {cambios,ponerPostes,tocaPoste} from '../dist/calzadaCerrada.js'
 const libre=()=>false
 let total=0,chocaban=0,cortas=0
 for(const id of ['-10_-39','-10_-38','-9_-38']){

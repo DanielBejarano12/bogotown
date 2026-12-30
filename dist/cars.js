@@ -1,5 +1,4 @@
 import {cierre} from './calzadaCerrada.js'
-import {inclinar} from './conductorHerido.js'
 import {R} from './nivelGrafico.js'
 import {acabadoBus} from './loteTM.js'
 import {altura} from './relieve.js'
@@ -1294,7 +1293,7 @@ function mostrar(q,p,dt,conductor){
   return
  }
  if(q.caido&&q!==p.seat)conductor=true
- if(inclinar(T,q,q.caido&&q!==p.seat))q.obj.matrixWorldNeedsUpdate=true
+ if(q.inclinar?.(T,q,q.caido&&q!==p.seat))q.obj.matrixWorldNeedsUpdate=true
  if(q.persona.visible!==conductor)q.obj.matrixWorldNeedsUpdate=true
  q.persona.visible=q.persona.matrixWorldAutoUpdate=conductor
  if(q.real==='ambulancia'){

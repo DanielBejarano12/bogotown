@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import * as T from '../dist/three.module.min.js'
-import * as llantas from '../dist/llantas.js'
+import * as llantas from '../dist/impactos.js'
 const fuente=(await readFile(new URL('../dist/desgaste.js',import.meta.url),'utf8')).replace(/^import .*$/gm,'').replace(/^export /gm,'')
 const cars=[],traffic=[];let asentado=0
 const desgaste=new Function('cars','traffic','ubicarAuto',...Object.keys(llantas),fuente+'\nreturn desgaste')(cars,traffic,()=>asentado++,...Object.values(llantas))

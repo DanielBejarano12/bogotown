@@ -1,6 +1,6 @@
 import {cierre,tocaSolido,esperaPaso} from '../dist/calzadaCerrada.js'
 import {pisoMuelle} from '../dist/lagartos.js'
-import {tocaPoste} from '../dist/postesAnden.js'
+import {tocaPoste} from '../dist/calzadaCerrada.js'
 import {interior127} from '../dist/canal127.js'
 import {excavado} from '../dist/desniveles.js'
 import {obstaculosLiceo} from '../dist/patioLiceo.js'

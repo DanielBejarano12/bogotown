@@ -2,7 +2,7 @@
 // y los carros y la gente esperan por fuera de los rieles.
 //   node source/prueba_trenNovena.mjs
 import assert from 'node:assert/strict'
-const T=await import('../dist/three.module.min.js'),N=await import('../dist/trenNovena.js'),{pasosTren,esperaTren,entraAlTren}=await import('../dist/pasoTren.js'),{crearMovilidad}=await import('../dist/movilidad.js'),V=await import('../dist/carrileraNovena.js')
+const T=await import('../dist/three.module.min.js'),N=await import('../dist/trenNovena.js'),{pasosTren,esperaTren,entraAlTren}=await import('../dist/calzadaCerrada.js'),{crearMovilidad}=await import('../dist/movilidad.js'),V=await import('../dist/carrileraNovena.js')
 const [cruce,otro]=N.pasos,dt=1/30
 for(const c of N.pasos){assert.ok(V.aVia([c.x,c.z])<.01);assert.ok(Math.abs(Math.hypot(c.u,c.v)-1)<1e-6)}
 const [s0]=N.proyectar(cruce.x,cruce.z);assert.ok(Math.abs(s0-cruce.s)<.1&&s0>300&&N.LARGO-s0>300,'el tren nace lejos del cruce')

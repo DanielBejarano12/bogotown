@@ -1,7 +1,7 @@
 // Tren de La Sabana por la Carrera 9: pasa cada tanto, cierra los pasos a nivel y frena ante quien esté en la vía.
 // La marcha no toca la escena, para probarla sola. Lo carga pisos.js al acercarse. Modelo y colores, estimados.
 import {via,cruces,senales,talanqueras,marco} from './carrileraNovena.js'
-import {pasosTren} from './pasoTren.js'
+import {pasosTren} from './calzadaCerrada.js'
 const {abs,sin,cos,min,max,hypot,atan2,sqrt,PI}=Math
 
 // La vía por metros recorridos, de sur a norte.

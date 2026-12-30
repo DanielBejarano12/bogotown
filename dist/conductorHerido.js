@@ -27,7 +27,7 @@ export function herirConductor(c,danio,ahora){
  c.saludConductor=max(0,min(100,c.saludConductor??100)-danio)
  if(c.saludConductor===0){
   // tomado: sin conductor que lo mueva. caido: el cuerpo sigue en el puesto.
-  c.caido=c.tomado=c.desplazado=true;c.marcha=0;c.huye=0
+  c.caido=c.tomado=c.desplazado=true;c.inclinar=inclinar;c.marcha=0;c.huye=0
   return 'bajaPeaton'
  }
  c.huye=ahora+14

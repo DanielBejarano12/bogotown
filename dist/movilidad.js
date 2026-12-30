@@ -2,7 +2,7 @@
 // fase por intersección, también cuando la ruta cambia de celda.
 import {cierre,esperaPaso,hallado} from './calzadaCerrada.js'
 import {haySemaforo} from './semaforosDatos.js'
-import {esperaTren,LIBRE,pasosTren} from './pasoTren.js'
+import {esperaTren,LIBRE,pasosTren} from './calzadaCerrada.js'
 const {abs,sin,cos,min,max,sqrt,round}=Math
 const chico=[
  {x:95.9,z:1.9,u:0,v:-1,radio:7,desfase:0,peatonal:true},

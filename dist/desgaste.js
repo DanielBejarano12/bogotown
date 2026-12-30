@@ -1,5 +1,5 @@
 import {cars, traffic, ubicarAuto} from './cars.js'
-import {desinflar, inflar, llantaEn, pinchar} from './llantas.js'
+import {desinflar, inflar, llantaEn, pinchar} from './impactos.js'
 
 const marcas = 4, capacidad = 64
 const {abs, cos, sin, sqrt, hypot, min, max, exp} = Math

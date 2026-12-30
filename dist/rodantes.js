@@ -2,7 +2,7 @@ import {cierre} from './calzadaCerrada.js'
 // Tráfico ligero. Los circuitos se comparten con los carros, pero cada piloto
 // decide su velocidad y su posición lateral. El jugador conserva sus monturas.
 import {entradaCilindro} from './impactos.js'
-import {topeCiclo} from './bicisCiclorruta.js'
+import {topeCiclo} from './carriles.js'
 const {sin,cos,min,max,abs,hypot}=Math
 const calles=[0,0,4,0,5,1,2,4,0,5,2,1,0]
 let estreno=0 // revisión de la ciclovía ya aplicada

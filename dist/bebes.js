@@ -21,7 +21,6 @@ import {sueloDePie} from './personajes.js'
 import {protagonista} from './protagonista.js'
 import {parquesDatos} from './parquesDatos.js'
 import {streetX} from './barrio.js'
-import {geometriaCoche,RUEDAS} from './cocheBebe.js'
 
 const {sin,cos,atan2,hypot,min,max,abs,PI,sqrt}=Math
 const paso=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
@@ -195,7 +194,7 @@ export function bebes(){
  const matriz=new T.Matrix4(),q=new T.Quaternion(),qInv=new T.Quaternion(),orientar=new T.Quaternion(),e=new T.Euler(),pos=new T.Vector3(),esc=new T.Vector3(1,1,1)
  const color=new T.Color(),oculto={visible:false}
  function preparar(){
-  carga??=Promise.resolve().then(()=>{
+  carga??=import('./cocheBebe.js').then(({geometriaCoche,RUEDAS})=>{
    const g=geometriaCoche(),ruedas=RUEDAS.map(r=>new T.Vector4(...r))
    g.setAttribute('rodado',new T.InstancedBufferAttribute(new Float32Array(LIMITE),1).setUsage(T.DynamicDrawUsage))
    g.setAttribute('cobija',new T.InstancedBufferAttribute(new Float32Array(3*LIMITE),3))

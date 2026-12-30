@@ -10,7 +10,7 @@ const importar = nombre => import(pathToFileURL(join(tmp, nombre + '.js')))
 
 try {
   await Promise.all([
-    ...['three.core.min.js', 'three.module.min.js', 'desgaste.js', 'llantas.js'].map(nombre => copyFile(new URL(nombre, base), join(tmp, nombre))),
+    ...['three.core.min.js', 'three.module.min.js', 'desgaste.js', 'impactos.js'].map(nombre => copyFile(new URL(nombre, base), join(tmp, nombre))),
     writeFile(join(tmp, 'package.json'), '{"type":"module"}'),
     writeFile(join(tmp, 'cars.js'), 'export const cars = [], traffic = [], posadas = []; export const ubicarAuto = c => posadas.push(c)')
   ])
