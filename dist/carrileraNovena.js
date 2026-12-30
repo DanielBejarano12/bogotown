@@ -1,13 +1,13 @@
-// Ferrocarril de La Sabana por el separador de la Carrera 9, de la Calle 189 a la 193, y su paso a nivel en la
+// Ferrocarril de La Sabana por el separador de la Carrera 9, desde la Calle 186 hasta donde acaba la ciudad, y su paso a nivel en la
 // Avenida Calle 192: vía a ras entre losas de concreto, talanqueras, cruz de San Andrés con luces y PARE a cada lado
 // y la caseta del guardavía con su cerca. Junto a la vía, la línea de postes de energía. Medidas y sitio de cada pieza, estimados.
-// Trazado de OpenStreetMap (ODbL), vía 329398541. Los rieles son los mismos de crucesEspeciales.js. Sin materiales nuevos.
+// Trazado de OpenStreetMap (ODbL), vía 329398541. El tren y los brazos de las talanqueras son de trenNovena.js. Los rieles son los mismos de crucesEspeciales.js. Sin materiales nuevos.
 import {dibujarRieles} from './crucesEspeciales.js'
 import {celdaDe,disco,mover,palabra} from './almacenesMarcas.js'
 import {borde,desde,herramientas,recta} from './nacional.js'
 const {hypot,max,min,ceil,atan2}=Math
 
-export const via=[[-2372.6,-9808.1],[-2376.7,-9816.7],[-2466.6,-10000.5],[-2543.1,-10157.5],[-2547.3,-10166.1],[-2592.2,-10260.6]]
+export const via=[[-2233.5,-9522.6],[-2372.6,-9808.1],[-2376.7,-9816.7],[-2466.6,-10000.5],[-2543.1,-10157.5],[-2547.3,-10166.1],[-2684,-10454]]
 // Calles que cruzan la vía a nivel, la 192 y la 189: eje y medio ancho.
 export const cruces=[{a:[-2557.9,-10164],b:[-2532.2,-10168.8],medio:3.6},{a:[-2391,-9810.7],b:[-2363.1,-9822.4],medio:3.6}]
 export const aTramo=([x,z],[a,b],[c,d])=>{const u=c-a,v=d-b,t=max(0,min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)));return hypot(x-a-u*t,z-b-v*t)}
@@ -31,7 +31,7 @@ const C=[-2547.3,-10166.1],U=[-.429,-.903],D=[.903,-.429],E=[.983,-.184],O=[-E[0
 export const enPaso=(s,d)=>[C[0]+s*U[0]+d*D[0],C[1]+s*U[1]+d*D[1]]
 // `avance` es el sentido de marcha de quien llega por la 192 y lee la señal; `sola`, cruz sin PARE ni luces.
 export const senales=[{p:enPaso(-3.4,-4.7),avance:E},{p:enPaso(4.5,5),avance:O},{p:enPaso(-5.7,4),avance:E,sola:true}]
-export const talanqueras=[{p:enPaso(-4.3,-2.8),avance:E},{p:enPaso(4.1,2.9),avance:O}]
+export const talanqueras=[{p:enPaso(-4.45,-3.4),avance:E},{p:enPaso(4.25,3.5),avance:O}]
 // Caseta y cerca: el eje va de sur a norte y v es positivo hacia el oriente. La cerca queda abierta por ese lado.
 const eje=borde(enPaso(10.6,4.6),enPaso(11.6,4.6)),lado=desde(eje,0,1),haciaE=(lado[0]-eje.a[0])*D[0]+(lado[1]-eje.a[1])*D[1]>0?1:-1
 export const caseta=recta(eje,0,0,4.4,2.8)
@@ -39,7 +39,7 @@ const en=(s,d)=>desde(eje,s,d*haciaE)
 export const cerca=[en(3.2,2.2),en(3.2,-2.4),en(-3.4,-2.4),en(-3.4,2.2)]
 // Postes de energía al oriente de la vía, por metros de vía recorridos: cada uno con el rumbo del tramo.
 export const postes=(()=>{
- const metas=[48,101,155,208,264,318,371,425,479],q=[];let m=0
+ const metas=Array.from({length:18},(_,i)=>48+i*53.5),q=[];let m=0
  for(const s of pasos){
   const g=borde(s.a,s.b);m+=g.largo
   if(q.length<metas.length&&m>=metas[q.length])q.push({p:[s.b[0]-g.uz*3,s.b[1]+g.ux*3],u:[-g.uz,g.ux]})
@@ -78,7 +78,7 @@ function* losa(b,lista,n){
  yield
 }
 // Lo que mira a quien llega: d hacia su derecha, h de alto y s hacia él, desde el pie de la pieza.
-const marco=([x,z],avance)=>{const m=[-avance[0],-avance[1]],u=[m[1],-m[0]];return (d,h,s)=>[x+u[0]*d+m[0]*s,h,z+u[1]*d+m[1]*s]}
+export const marco=([x,z],avance)=>{const m=[-avance[0],-avance[1]],u=[m[1],-m[0]];return (d,h,s)=>[x+u[0]*d+m[0]*s,h,z+u[1]*d+m[1]*s]}
 function senal(b,{p,avance,sola},n){
  const alto=sola?2.9:3.05,P=marco(p,avance)
  b.rod('solid','#a9a69d',P(0,-.1,0),P(0,.42,0),.24,.17,6)
@@ -94,15 +94,10 @@ function senal(b,{p,avance,sola},n){
  const placa=[...disco('#f2f2ee',0,1.88,.4,8),...disco('#b8202a',0,1.88,.365,8,1),...(n===2?mover(palabra('PARE','#f6f6f1',{w:.1,h:.19,g:.034}),0,1.785,1,2):[])]
  for(const [c,q,capa=0] of placa)b.face('solid',q.map(([d,h])=>P(d,h,.1+capa*.006)),c)
 }
-// Caja amarilla y brazo levantado: franjas rojas y blancas hacia la calle y, detrás, el larguero blanco con sus amarres.
+// Caja amarilla y su eje; el brazo, que sube y baja, lo pone trenNovena.js.
 function talanquera(b,k,{p,avance},n){
  const P=marco(p,avance),y=k.altura(...p),q=[[-.28,-.28],[.28,-.28],[.28,.28],[-.28,.28]].map(([d,s])=>{const [x,,z]=P(d,0,s);return [x,z]})
  k.prisma(q,y-.1,1.3,'#e0a526');b.rod('solid','#e0a526',P(0,1.15,0),P(0,1.75,0),.12,.09,6)
- const x=h=>(h-1.6)*.035
- if(n<2){b.rod('solid','#d9807f',P(0,1.6,0),P(x(7.4),7.4,0),.07,.05,4);return}
- for(let h=1.6,i=0;h<7.35;h+=.5,i++){const H=min(7.4,h+.5);b.rod('solid',i%2?'#f3f1ec':'#c4262e',P(x(h),h,.08),P(x(H),H,.08),.06,.06,4)}
- b.rod('solid','#eceae4',P(-.22,1.6,-.08),P(x(7.4)-.05,7.4,-.08),.035,.03,4)
- for(let h=2.4;h<7;h+=1.1)b.rod('solid','#eceae4',P(x(h)-.2*(7.4-h)/5.8,h,-.08),P(x(h),h,.08),.022,.022,4)
 }
 // Caseta del guardavía: muros blancos, alero naranja, ventanas con reja y puerta al oriente.
 function* guardavia(b,k,n){
@@ -156,11 +151,19 @@ export function* dibujar(b,t,n,_d,altura,T){
  let linea=null
  for(const s of propios){
   if(s.losa){if(linea)yield* dibujarRieles(b,linea,n);linea=null;continue}
-  if(linea)linea.push(s.b);else linea=[s.a,s.b]
+  // De lejos basta un punto cada varios pasos.
+  if(!linea)linea=[s.a,s.b]
+  else if(n||linea.length<3||hypot(s.b[0]-linea.at(-2)[0],s.b[1]-linea.at(-2)[1])>20)linea.push(s.b)
+  else linea[linea.length-1]=s.b
   // De cerca, otra capa de balasto: el pasto y el piso del separador se asomaban por encima de la primera.
   if(n===2){const g=borde(s.a,s.b),f=(e,d)=>{const [x,z]=desde(g,e,d);return [x,.189,z]};b.face('road',[f(0,1.35),f(0,-1.35),f(g.largo,-1.35),f(g.largo,1.35)],0x776d60,[0,0,1,0,1,g.largo/2,0,g.largo/2])}
  }
  if(linea)yield* dibujarRieles(b,linea,n)
+ // Los rieles cuentan como una entrada: ni bolsas de basura, ni puestos, ni obras encima.
+ for(const c of cruces){
+  const s=propios.find(s=>s.losa&&aTramo(s.a,c.a,c.b)<8),l=s&&hypot(s.b[0]-s.a[0],s.b[1]-s.a[1])
+  if(s)(b.accesos??=[]).push([s.a[0],s.a[1],-(s.b[1]-s.a[1])/l,(s.b[0]-s.a[0])/l,1.2,11,0])
+ }
  yield* losa(b,propios.filter(s=>s.losa),n)
  for(let i=0;i<postes.length;i++)if(celdaDe(postes[i].p)===t.id){poste(b,i,n);yield}
  const k=herramientas(b,altura,T)

@@ -28,7 +28,7 @@ for(const [id,d] of Object.entries(datos)){
  predios.push(...d[1])
 }
 // Los postes van en orden y a menos de sesenta metros, y ninguna ciclorruta de la esquina sale a la calzada.
-assert.equal(V.postes.length,9);for(let i=1;i<9;i++)assert.ok(Math.hypot(V.postes[i].p[0]-V.postes[i-1].p[0],V.postes[i].p[1]-V.postes[i-1].p[1])<60)
+assert.equal(V.postes.length,18);for(let i=1;i<18;i++)assert.ok(Math.hypot(V.postes[i].p[0]-V.postes[i-1].p[0],V.postes[i].p[1]-V.postes[i-1].p[1])<60)
 const ciclo=datos[V.ciclorruta.celda][2].find(([t,r])=>t===7&&Math.hypot(r[0][0]-V.ciclorruta.a[0],r[0][1]-V.ciclorruta.a[1])<.1)
 assert.ok(ciclo,'cambió el inicio de la ciclorruta')
 const holgura=p=>vias.reduce((m,[a,b,w,n])=>{const h=V.aTramo(p,a,b)-w;return h<m[0]?[h,n]:m},[Infinity])
@@ -57,7 +57,7 @@ assert.ok(!predios.some(p=>p[0]===K.original),'sigue el predio macizo')
 for(const [id,r] of Object.entries(K.predios))if(r){
  const p=predios.find(p=>p[0]===+id);assert.ok(p,'falta la huella '+id)
  for(const q of r)assert.ok(holgura(q)[0]>1,'torre sobre la calzada '+q)
- assert.equal(p[1],id in K.torres?12:K.plataforma[id][0])
+ assert.equal(p[1],id in K.torres?12:K.plataforma[id]?.[0]??1)
 }
 // Los locales van en fila, sin encimarse, y caben en el frente de la 192 antes del portón.
 for(const [i,[u,v]] of K.negocios.entries()){assert.ok(v-u>2&&v<39.3,'local '+i);if(i)assert.ok(u>=K.negocios[i-1][1],'locales encimados '+i)}
@@ -66,5 +66,31 @@ const peso=[];for(const n of [0,1,2]){
  for(const id of V.celdasCarrilera)for(const m of [V,K])for(const _ of m.dibujar(b,{id},n,datos[id],()=>0,T));
  peso.push(c);assert.ok(alto>30&&alto<38,'alto '+alto)
 }
-assert.ok(peso[0]<2200&&peso[2]<14000,'peso '+peso)
+assert.ok(peso[0]<2600&&peso[2]<26000,'peso '+peso)
 console.log('Carrilera de la Novena: '+V.pasos.length+' tramos, '+choques.length+' choques, triángulos por nivel '+peso.join(' / '))
+
+// Los conjuntos de alrededor: cada predio existe, lleva un solo estilo, nadie más lo dibuja y ninguna torre de Kepler lo pisa.
+const C=await import('../dist/conjuntosNovena.js'),centro=r=>r.reduce((s,p)=>[s[0]+p[0]/r.length,s[1]+p[1]/r.length],[0,0])
+assert.deepEqual([...C.celdasConjuntos].sort(),sedes.match(/enCeldas\('([^']+)'\),\(\)=>import\('\.\/conjuntosNovena\.js'\)/)?.[1].split(' ').sort(),'celdas de conjuntosNovena en sedes.js')
+const ids=Object.values(C.conjuntos).flat();assert.equal(new Set(ids).size,ids.length)
+const cuadras={};for(const id of C.celdasConjuntos){cuadras[id]=datos[id]??await leer(id);if(!datos[id])for(const p of cuadras[id][1])p[3]=p[3].map(q=>[q[0]/10,q[1]/10])}
+for(const [id,d] of Object.entries(cuadras))C.arboladoOnce(id,d)
+const suyos=Object.values(cuadras).flatMap(d=>d[1]).filter(p=>C.sustituye(p[0]))
+for(const [e,l] of Object.entries(C.conjuntos)){assert.ok(C.estilos[e]);for(const id of l)assert.ok(suyos.some(p=>p[0]===id),'no existe el predio '+id)}
+for(const p of suyos)for(const r of Object.values(K.torres))assert.ok(!dentro(p[3],...centro(r[1])),'se dibuja dos veces '+p[0])
+const carga=[];for(const n of [0,1,2]){
+ let c=0;const b={face(m,p){assert.ok(p.flat().every(Number.isFinite),m);c+=p.length-2},rod(){c+=12}},de={}
+ for(const id of C.celdasConjuntos){const a=c;for(const _ of C.dibujar(b,{id},n,cuadras[id],()=>0,T));de[id]=c-a}
+ carga.push(de)
+}
+for(const id of C.celdasConjuntos)assert.ok(carga[0][id]<4000&&carga[2][id]<52000,'peso de '+id+' '+carga.map(d=>d[id]))
+console.log('Conjuntos de la Novena:',JSON.stringify(carga))
+// Cada patio queda dentro de su lindero, los carros no se meten en los edificios ni en la calle, y hay por dónde entrar.
+const D=await import('../dist/conjuntosNovenaDatos.js')
+for(const [i,p] of D.patios.entries())for(const c of C.parqueaderos[i].cajones){
+ assert.ok(dentro(p.base,c.x,c.z)||p.lindero&&dentro(p.lindero,c.x,c.z),'cupo por fuera de '+p.id+' '+[c.x,c.z])
+ for(const q of suyos)assert.ok(!dentro(q[3],c.x,c.z),'cupo bajo el edificio '+q[0]+' '+[c.x,c.z])
+ assert.ok(holgura([c.x,c.z])[0]>1,'cupo en la calzada '+[c.x,c.z])
+}
+for(const [i,p] of suyos.entries())for(const q of suyos.slice(i+1))for(const [a,b] of [[p,q],[q,p]])assert.ok(!dentro(b[3],...centro(a[3])),'edificios encimados '+a[0]+' '+b[0])
+console.log('Cupos:',C.parqueaderos.reduce((s,l)=>s+l.cajones.length,0),'ocupados',C.parqueaderos.reduce((s,l)=>s+l.cupos.filter(c=>c.ocupado).length,0))

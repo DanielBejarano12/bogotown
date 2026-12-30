@@ -3,6 +3,7 @@ import {numeroCarriles} from './demarcacion.js'
 import {traffic,cars,moveTraffic,mostrarAutos} from './cars.js'
 import {ubicarAuto,cabeAuto} from './espacio.js'
 import {enCarrilTM} from './carrilTM.js'
+import {muestraCiclo,prefiereCiclorruta,rutaCiclo} from './bicisCiclorruta.js'
 import {permiteParqueoEnDosSentidos} from './parqueados.js'
 import {offset94} from './hundido.js'
 import {viasTransito94} from './sentidos94.js'
@@ -33,7 +34,7 @@ export function zonaExterior(x,z){
 function restablecer(q){
  q.enFila=q.recogiendo=q.enParada=false;q.salidaTaxi=q.salidaBus=q.proximaParada=0
  q.ambarX=undefined;q.hastaRojo=Infinity
- q.tomado=false;q.salud=100;q.nx=null
+ q.tomado=q.caido=false;q.salud=q.saludConductor=100;q.nx=null
  q.subterraneo=undefined;q.nivelRuta=0
 }
 function ocultar(q){
@@ -472,6 +473,7 @@ function limite(q,r,p){
  r.cediendo=false;r.obstaculo=false
  const urgente=!!q.emergencia
  let maximo=min(urgente?min(19,r.vel*1.75):q.huye>p.movilidad?.reloj?r.vel*1.5:r.vel,p.movilidad?.regular(q,r)??Infinity)
+ if(q.pinchadas)maximo*=.45
  if(!urgente)maximo=min(maximo,abrirPaso(q,r,u,v))
  function ceder(t,separacion,ancho,variacion=0){
   const dx=t.x-q.x,dz=t.z-q.z
@@ -993,6 +995,7 @@ function simular(p,dt,vecinas){
 // Se toma una copia del itinerario, nunca la posición del carro como objetivo.
 // La moto puede adelantar una fila por un hueco libre sin arrastrar al ciclista.
 export function rutaLigera(q,p,inicial=false){
+ if(prefiereCiclorruta(q)&&rutaCiclo(q,p,inicial,enVista))return true
  let saltar=(q.turno*7+(q.intento??0))%max(1,circulando.size)
  q.intento=(q.intento??0)+1
  for(const [auto,r] of circulando){
@@ -1017,6 +1020,7 @@ export function rutaLigera(q,p,inicial=false){
 }
 export function muestraLigera(q,d){
  const r=q.ruta
+ if(r.pts)return muestraCiclo(q,d)
  if(d>r.l-35){
   r.d=d
   if(!r.siguiente){

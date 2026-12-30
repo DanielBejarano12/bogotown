@@ -41,6 +41,7 @@ import {deportistas} from './deportistas.js'
 import {desgaste,humoCompartido} from './desgaste.js'
 import {plano94} from './ramales94.js'
 import {mapa} from './mapa.js'
+import {guia} from './rutas.js'
 import {ejesMini,nombresMini} from './cartografia.js'
 import {nombreTroncal,pintarTroncal} from './viasTroncal.js'
 import {iniciar,montarThree} from './chico.js'
@@ -58,6 +59,8 @@ import {tocarPiloto} from './rodantes.js'
 import {senales} from './semaforos.js'
 import {createRides,updateRides,pilotos,pintarPilotos,pose as posePiloto} from './rides.js'
 import {crearRestos} from './restosChoque.js'
+import {sangre} from './sangre.js'
+import {herirConductor,tocarConductor} from './conductorHerido.js'
 import {actor as p,vehiculoAccion,ocupado,step,reset,blocked,enter} from './control.js'
 import {misiones} from './misiones.js'
 import {trabajos} from './trabajos.js'
@@ -512,18 +515,34 @@ const tercera=opciones.get('camara')==='3'||opciones.get('camara')!=='1'&&
 const desgasteAutos=desgaste(T,scene,patrullas)
 const restos=crearRestos(T,scene,humoCompartido)
 restos.estrenar(true);addEventListener('juego-listo',()=>restos.estrenar(false),{once:true})
+const heridas=sangre(T,scene)
+// Con el carro andando el conductor acelera; averiado, se baja y corre.
+function reaccionar(c,conducido){
+ if(!conducido||c.caido)return
+ if(c.salud>0)c.huye=Math.max(c.huye||0,p.movilidad.reloj+6)
+ else{c.tomado=true;bajarConductor(c.x,c.z,c.a,c.nivel||0)}
+}
+const alVolante=c=>c.salud!==0&&traffic.includes(c)&&ocupado(c)
 // Mantener un solo blanco por acción, incluidos los jugadores de la sala.
 function contacto(x,y,z,tx,ty,tz,r=0){
  const auto=desgasteAutos.tocarAuto(x,y,z,tx,ty,tz,r,p.seat)
  if(auto){
   const {auto:c,golpe}=auto
+  // La bala que entra a la cabina le da a quien maneja. Los puños (r mayor) sólo abollan.
+  const herido=r<.15&&alVolante(c)?tocarConductor(T,c,x,y,z,tx,ty,tz):null
+  auto.cabeza=herido?.cabeza
   auto.golpe=d=>{
-   // Con el carro andando el conductor acelera; averiado, se baja y corre.
-   const conducido=c.salud!==0&&traffic.includes(c)&&ocupado(c)
-   golpe(d)
-   if(!conducido)return
-   if(c.salud>0)c.huye=p.movilidad.reloj+6
-   else{c.tomado=true;bajarConductor(c.x,c.z,c.a,c.nivel||0)}
+   const conducido=alVolante(c)
+   let delito=null
+   if(herido){
+    delito=herirConductor(c,d,p.movilidad.reloj)
+    const L=hypot(tx-x,tz-z)||1
+    heridas.brote(x+(tx-x)*herido.t,y+(ty-y)*herido.t,z+(tz-z)*herido.t,(tx-x)/L,(tz-z)/L)
+   }
+   // El tiro en la cabeza mata a la persona, no destruye el carro.
+   if(golpe(Math.min(d,34))&&sound)ruidos.pinchazo()
+   reaccionar(c,conducido)
+   if(delito){auto.baja=delito==='bajaPeaton';ley.crimen(delito);return 'delito'}
   }
  }
  // Peatones y pilotos de moto o bicicleta reaccionan igual.
@@ -540,11 +559,14 @@ function contacto(x,y,z,tx,ty,tz,r=0){
  // La gente de la terminal responde igual que los peatones.
  const viajero=piso.terminal.tocar(x,y,z,tx,ty,tz,r)
  if(viajero&&(!elegido||viajero.t<elegido.t))elegido=viajero
- if(elegido&&(elegido===persona||elegido===viajero)){
-  const golpe=elegido.golpe
+ if(elegido&&elegido!==auto){
+  const golpe=elegido.golpe,t=elegido.t,civil=elegido===persona||elegido===viajero
+  elegido.carne=true
   elegido.golpe=d=>{
-   const tipo=golpe(d)
-   if(tipo){ley.crimen(tipo);return 'delito'}
+   const tipo=golpe.call(elegido,d)
+   if(r<.15){const L=hypot(tx-x,tz-z)||1;heridas.brote(x+(tx-x)*t,y+(ty-y)*t,z+(tz-z)*t,(tx-x)/L,(tz-z)/L,elegido.cabeza?18:10)}
+   if(!civil)return tipo
+   if(tipo){elegido.baja=tipo==='bajaPeaton';ley.crimen(tipo);return 'delito'}
   }
  }
  return elegido
@@ -617,7 +639,7 @@ let silenciado=probar
 try{silenciado||=localStorage.getItem('bogotown.sonido')==='off'}catch{}
 const jugadorSalud=salud({hud:$('#hud'),say,p,alMorir:()=>{mision.fallar(tr('Misión fallida'));camello.fallar();volver()}})
 const malos=enemigos({T,scene,p,altura,salud:jugadorSalud,despejado,objetivoY,
- alDisparar:(x,z,id)=>{ruidos.disparo(id,{x,z});alarma(x,z)},
+ alDisparar:(x,z,id,...tiro)=>{ruidos.disparo(id,{x,z});alarma(x,z);jugador.destellar(...tiro)},
  alGolpear:(e,muerto,primera)=>{if(e.policia)ley.crimen(muerto?'bajaPolicia':primera?'policia':'herida')}})
 p.movilidad.armados=malos.lista
 const ley=policia({T,scene,p,altura,say,hud:$('#hud'),salud:jugadorSalud,enemigos:malos,ruidos,
@@ -657,7 +679,7 @@ async function viajar(x,z,a,pitch,nombre,reinicio=false,tablero=0,porMapa=false)
  try{
  await Promise.all([ciudad.centrar(x,z),piso.preparar(x,z)])
  await traerAvioneta(x,z)
- if(reinicio){camello.fallar();ultimoAuto=null;ley.limpiar();limpiarTransito();patios.limpiar();parqueo.limpiar();desgasteAutos.limpiar();reset();aparecer(reinicio);piso.instalar();jugador.reiniciar();hood=false;updateUI();uiTime=-1e4;return}
+ if(reinicio){camello.fallar();ultimoAuto=null;ley.limpiar();limpiarTransito();patios.limpiar();parqueo.limpiar();desgasteAutos.limpiar();heridas.limpiar();reset();aparecer(reinicio);piso.instalar();jugador.reiniciar();hood=false;updateUI();uiTime=-1e4;return}
  let encontrado=false
  const libreLlegada=(X,Z)=>{
   // Se llega a pie: el andén del tablero también sirve.
@@ -713,10 +735,20 @@ async function aCabecera(){
  finally{avioneta.reponer();avioneta.c.subir();hood=false;uiTime=-1e4;updateUI();viajando=false;$('#loading').hidden=true;stop();sincronizarAudio()}
 }
 const prediosChico=[null,data[0]]
+// A dónde lleva la línea del mapa: la marca que puso el jugador o, si no hay, lo que pide el encargo.
+const guiaRuta=guia({alCambiar:()=>navegacion.refrescar()})
+const destinoRuta=()=>{
+ const m=navegacion.marca
+ if(m)return {x:m[2],z:m[3]}
+ // Con varios pendientes, el más cercano.
+ let cerca=null,d=Infinity
+ for(const q of mision.activa?mision.puntos():camello.activo?camello.puntos():[]){const e=hypot(q.x-p.x,q.z-p.z);if(e<d){d=e;cerca=q}}
+ return cerca
+}
 const navegacion=mapa(p,estado=>{
  paused=estado;stop()
  sincronizarAudio()
-},(x,z,a,pitch,nombre,reinicio,tablero)=>{uso.viaje(x,z);return viajar(x,z,a,pitch,nombre,reinicio,tablero,true)},paradasCiudad,()=>enEncargo()?[...(mision.activa?mision.puntos():[]),...camello.puntos(),...red.puntos()]:[...mision.puntos(),...tienda.puntos(),...mecanica.puntos(),...vestuario.puntos(),...hogar.puntos(),...camello.puntos(),...red.puntos()],()=>[prediosChico,...ciudad.vecinas(p.x,p.z,600)],enEncargo)
+},(x,z,a,pitch,nombre,reinicio,tablero)=>{uso.viaje(x,z);return viajar(x,z,a,pitch,nombre,reinicio,tablero,true)},paradasCiudad,()=>enEncargo()?[...(mision.activa?mision.puntos():[]),...camello.puntos(),...red.puntos()]:[...mision.puntos(),...tienda.puntos(),...mecanica.puntos(),...vestuario.puntos(),...hogar.puntos(),...camello.puntos(),...red.puntos()],()=>[prediosChico,...ciudad.vecinas(p.x,p.z,600)],enEncargo,guiaRuta)
 // De desarrollo: sólo con ?pruebas=1 salen en el menú y responden las teclas I, L y T.
 const pruebas=opciones.get('pruebas')==='1'
 const herramienta=()=>{const b=document.createElement('button');b.className='wide';if(pruebas)$('#graficos').append(b);return b}
@@ -1115,17 +1147,17 @@ function orientarMini(a){
 }
 // La Caracas la dibuja TransMilenio y no está en las celdas: gana si es la calzada más cercana.
 const nombreVia=()=>{const [d,via]=calleCercana(p.x,p.z);return nombreTroncal(p.x,p.z,d)??via}
-let revisionMini=-1,zoomMini=0,mapX,mapZ,miniX,miniZ,conJugadores=false
+let revisionMini=-1,zoomMini=0,mapX,mapZ,miniX,miniZ,conJugadores=false,rutaMini=-1
 function mini(){
  const scale=(p.seat?2.09:3.5)*escalaMini
  const marca=navegacion.marca
  const u=cos(rumboMini),v=sin(rumboMini)
  // Repintar también el primer cuadro tras salir de la sala para borrar las marcas.
  if(!p.seat&&!mision.sucio&&!camello.sucio&&!red.activo&&!conJugadores&&!ley.estrellas&&zoomMini===scale&&revisionMini===ciudad.revision&&
-    p.x===miniX&&p.z===miniZ&&marca===ultimaMarca&&
+    p.x===miniX&&p.z===miniZ&&marca===ultimaMarca&&guiaRuta.version===rutaMini&&
     !etiquetasMini.some(q=>(q.ux*u+q.uz*v<0)!==q.inverso))return
  conJugadores=red.activo||ley.estrellas>0
- miniX=p.x;miniZ=p.z;ultimaMarca=marca
+ miniX=p.x;miniZ=p.z;ultimaMarca=marca;rutaMini=guiaRuta.version
  const xp=Math.round(p.x*scale),zp=Math.round(p.z*scale)
  if(revisionMini!==ciudad.revision||zoomMini!==scale||abs(xp-mapX)>79||abs(zp-mapZ)>79){
   revisionMini=ciudad.revision;zoomMini=scale;mapX=xp;mapZ=zp
@@ -1161,6 +1193,7 @@ function mini(){
   map.restore()
  }
  map.restore()
+ guiaRuta.pintar(map,p,(x,z)=>[220+(x-p.x)*scale,220+(z-p.z)*scale],9)
  etiquetasMini=nombresMini(map,tramosMini,p,scale,rumboMini)
  const encargo=enEncargo()
  if(!encargo){tienda.mini(map,p,scale);mecanica.mini(map,p,scale);vestuario.mini(map,p,scale);hogar.mini(map,p,scale)}
@@ -1294,6 +1327,19 @@ function tick(now){
    // Chispas contra un carro, polvo contra un muro: se ve dónde fue.
    const g=p.puntoGolpe
    if(g)restos.soltar(g,altura(g.x,g.z)+(p.seat?.nivel||0)+.55,p.impacto)
+   // El golpe también le queda marcado a los dos carros.
+   if(g&&p.seat){
+    const y=altura(g.x,g.z)+(p.seat.nivel||0)+.6,danio=Math.min(26,(p.impacto-1.5)*1.5)
+    desgasteAutos.chocar(p.seat,g.x,y,g.z,danio)
+    if(g.auto){
+     let otro=null,cerca=4
+     for(const lista of desgasteAutos.propios)for(const c of lista){
+      const d=hypot(c.x-g.x,c.z-g.z)
+      if(c!==p.seat&&c.obj.visible&&d<cerca&&Math.abs((c.nivel||0)-(p.seat.nivel||0))<1.5){otro=c;cerca=d}
+     }
+     if(otro){const conducido=alVolante(otro);if(desgasteAutos.chocar(otro,g.x,y,g.z,danio))reaccionar(otro,conducido)}
+    }
+   }
    jugadorSalud.choque(p.impacto);mision.choque(p.impacto);camello.choque(p.impacto)
   }
   if(p.golpeUrbano){
@@ -1341,10 +1387,11 @@ function tick(now){
   if(cargaInicial.hidden)pintarPilotos(p.movilidad.ligeros,camera,dt,telefono)
   }
   if(piso.terminal.campana()&&sound&&piso.enTerminal)ruidos.campana()
+  piso.tren?.sonar(sound&&!p.seat?.avion?ruidos.tren:null)
   if(sound&&!p.seat?.avion)ruidos.actualizar(dt,p,jugador.estado,f,freno,traffic,hour>.55,piso.buses,entorno,piso.troncal)
   if(autoSirena)llevarSirena()
   sirenasDelTrafico()
-  desgasteAutos.actualizar(dt,p)
+  desgasteAutos.actualizar(dt,p);heridas.actualizar(dt,p,malos.lista)
   if(!quieta){
   vida(p,dt,now,entorno)
   coches.actualizar(dt,p,entorno,!cargaInicial.hidden)
@@ -1360,6 +1407,7 @@ function tick(now){
   if(!quieta){
    scene.userData.vidaCentro?.(dt)
    scene.userData.vidaZonaG?.(dt)
+   scene.userData.vidaNovena?.(dt)
    gente.actualizar(dt,now)
   }
   if(cargaInicial.hidden){mision.actualizar(dt,now);camello.actualizar(dt,now);jugadorSalud.actualizar(dt);malos.actualizar(dt);ley.actualizar(dt,(jugador.estado.velocidad||0)<.5);mecanica.actualizar();if(!quieta)hogar.actualizar(dt);red.actualizar(dt,jugador.estado)}
@@ -1391,6 +1439,7 @@ function tick(now){
     const estado=p.seat.salud??100
     informar('#estadoAuto',estado===100?'':estado>0?tr('Estado {n} %',{n:Math.round(estado)}):tr('Averiado'))
    }
+   guiaRuta.actualizar(p,destinoRuta(),Math.min(.3,(now-uiTime)/1000))
    if($('#hud').style.display!=='none')mini()
    traerAvioneta(p.x,p.z)
    uso.sala(red.activo);uso.vehiculo(piso.enBus?'TransMilenio de pasajero':claseVehiculo(p.seat))

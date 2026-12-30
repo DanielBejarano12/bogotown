@@ -5,6 +5,7 @@ import {cierre,tocaSolido,esperaPaso} from '../dist/calzadaCerrada.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
+import {geometriaCoche,RUEDAS} from '../dist/cocheBebe.js'
 import * as T from '../dist/three.module.min.js'
 import {hueco94,islote94} from '../dist/hundido.js'
 import {invasionTM} from '../dist/carrilTM.js'
@@ -40,13 +41,12 @@ function protagonista(T,scene,listo=Promise.resolve()){
  scene.add(raiz)
  return {raiz,listo,actualizar(dt,p){raiz.visible=p.visible}}
 }
-const binario=gunzipSync(leer('bebes/coche.bin'))
 for(const mobile of [false,true]){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera()
  // Tiempo simulado para que el generador ceda siempre tras el mismo nº de pasos.
  let reloj=0
  const deps={cierre,tocaSolido,esperaPaso,...mapa,T,scene,camera,mobile,protagonista:()=>protagonista(T,scene),hueco94,islote94,invasionTM,parquesDatos,
-  streetX:()=>0,sueloDePie:()=>0,altura:()=>0,fetch:async()=>new Response(binario),
+  streetX:()=>0,sueloDePie:()=>0,altura:()=>0,geometriaCoche,RUEDAS,
   performance:{now:()=>reloj+=.002}}
  const coches=cargar('bebes',deps,'bebes').bebes(),p={x:210,z:-140}
  await coches.preparar()
