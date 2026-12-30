@@ -38,7 +38,7 @@ const TALLERES=[
  {nombre:'Guayas',modelo:0,persona:'hombre20',x:-6310.2,z:-4726.3},            // Suba
  {nombre:'Don Wilson',modelo:0,persona:'obrero01',x:-8761.5,z:4924}            // Fontibón
 ]
-const ARREGLO=15000,PINTURA=20000,CERCA=45,VERDE=0x39d98a
+const ARREGLO=1500000,PINTURA=3000000,CERCA=45,VERDE=0x39d98a
 
 export function taller({hud,say,gente,liberar,auto,reparar,ley,alPagar,robo}){
  const estilo=document.createElement('style')
