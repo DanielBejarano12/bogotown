@@ -60,3 +60,5 @@ export const puestos=[
  [-2648.9,-10030.1,"#c8354e"],
  [-2652.7,-10035.1,"#e0912f"]
 ]
+// Eje de la 11A, de la 192 a la 189: tramos del mapa.
+export const ejeOnce=[[-2713.3,-10135.5],[-2688,-10086.6],[-2628.3,-9971],[-2554.2,-9827.8]]

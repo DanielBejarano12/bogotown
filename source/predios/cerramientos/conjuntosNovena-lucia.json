@@ -12,6 +12,10 @@
    "color": "#6f7577",
    "zocalo": "#a9a69c",
    "altoZocalo": 0.2,
+   "seto": {
+    "alto": 1.5,
+    "fondo": 0.8
+   },
    "puntos": [
     [
      -2613.9,

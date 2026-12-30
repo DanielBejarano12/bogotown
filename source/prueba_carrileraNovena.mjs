@@ -86,6 +86,8 @@ const carga=[];for(const n of [0,1,2]){
 for(const id of C.celdasConjuntos)assert.ok(carga[0][id]<4000&&carga[2][id]<52000,'peso de '+id+' '+carga.map(d=>d[id]))
 console.log('Conjuntos de la Novena:',JSON.stringify(carga))
 // Cada patio queda dentro de su lindero, los carros no se meten en los edificios ni en la calle, y hay por dónde entrar.
+// Torres en cruz de la 11A: cuatro testeros con bóveda cada una, y ocho costados.
+for(const id of C.conjuntos.curvas){const r=suyos.find(p=>p[0]===id)[3],l=r.map((a,i)=>Math.hypot(a[0]-r[(i+1)%r.length][0],a[1]-r[(i+1)%r.length][1]));assert.equal(l.filter(v=>v>8&&v<9.4).length,4,'testeros de '+id);assert.equal(l.filter(v=>v>6&&!(v>8&&v<9.4)).length,8,'costados de '+id)}
 const D=await import('../dist/conjuntosNovenaDatos.js')
 for(const [i,p] of D.patios.entries())for(const c of C.parqueaderos[i].cajones){
  assert.ok(dentro(p.base,c.x,c.z)||p.lindero&&dentro(p.lindero,c.x,c.z),'cupo por fuera de '+p.id+' '+[c.x,c.z])

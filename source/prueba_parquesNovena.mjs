@@ -20,4 +20,11 @@ for(const [x,z] of D.puestos){assert.ok(aVia([x,z])>3.4,'puesto en la calzada');
 for(const b of D.cebras){const l=P.barras(b);assert.ok(l.length>=4&&l.length<=12,'cebra de '+l.length);for(const q of l)assert.ok(aVia(c(q))<6.5,'cebra por fuera '+aVia(c(q)))}
 for(const q of D.cruces){const l=P.cuadricula(q);assert.ok(l.length>10&&l.length<50);for(const t of l)for(const v of t)assert.ok(Math.min(...q.map((a,i)=>via(v,[a,q[(i+1)%q.length]])))<.2||dentro(q,...v),'raya por fuera')}
 const choques=[];for(const id of P.celdasParquesNovena)P.obstaculosFerroviarios(id,(...r)=>choques.push(r));assert.equal(choques.length,2)
+// La línea amarilla va por el eje de la 11A y se corta en los cruces; y toda la pintura queda por encima de la calzada.
+const linea=P.lineaOnce();assert.ok(linea.length>100);for(const q of linea){assert.ok(aVia(c(q))<.6,'línea fuera del eje '+aVia(c(q)));assert.ok(!D.cruces.some(r=>dentro(r,...c(q))),'línea sobre la cuadrícula')}
+assert.ok(+(await readFile(new URL('../dist/parquesNovena.js',import.meta.url),'utf8')).match(/PINTURA=([.\d]+)/)[1]>.185,'la calzada tapa la pintura')
+// Las caras se dan sobre el terreno: en un piso a 12 m, la sombrilla queda igual de baja que en uno plano.
+const {herramientas}=await import('../dist/nacional.js'),THREE=await import('../dist/three.module.min.js')
+const topes=[0,12].map(h=>{let t=0;const v=(m,p)=>{for(const q of p)t=Math.max(t,q[1])},b={face:v,rod(){}};P.puesto({...herramientas(b,()=>h,THREE),T:THREE,n:2},D.puestos[0]);return t})
+assert.ok(Math.abs(topes[0]-topes[1])<.01&&topes[1]<3.2,'sombrilla volando a '+topes)
 console.log('Parques de la Novena:',D.suelos.length,'pisos,',D.cebras.length,'cebras,',D.cruces.length,'cuadrículas')

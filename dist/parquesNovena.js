@@ -2,14 +2,15 @@
 // de la 9 con 189, las cebras y cuadrículas de la 11A y los puestos con sombrilla del parque de la Calle 191.
 // Todo calcado de la ortoimagen 2025 del Distrito: parquesNovenaDatos.js. Sin materiales nuevos.
 import {centro,herramientas} from './nacional.js'
-import {celdaDe} from './almacenesMarcas.js'
+import {celdaDe,dentro} from './almacenesMarcas.js'
 import {sombrilla} from './cedritosLocales.js'
 import {piso} from './norteOriental.js'
 import {tools} from './parquesSalitre.js'
-import {bahia,cebras,cruces,discos,losas,puestos,sendas,suelos} from './parquesNovenaDatos.js'
+import {bahia,cebras,cruces,discos,ejeOnce,losas,puestos,sendas,suelos} from './parquesNovenaDatos.js'
 const {cos,floor,hypot,max,min,sin,PI}=Math
 export const celdasParquesNovena=['-9_-38','-9_-39','-10_-38','-10_-39','-11_-39']
-const blanco='#dcdcd6',PINTURA=.03
+// La calzada va a 18,5 cm (ciudad.js): la pintura, apenas encima.
+const blanco='#dcdcd6',PINTURA=.2
 
 // Los senderos del mapa iban en línea recta por el prado: se llevan a la mitad del adoquín, que los tapa.
 export function arboladoOnce(id,d){
@@ -42,8 +43,17 @@ export function cuadricula(p,paso=2.4){
  }
  return o.map(([a,b])=>tira(a,b,.075))
 }
-function puesto(k,[x,z,c]){
- const y=k.altura(x,z)+.2,g=.49,P=(s,h,o)=>[x+s*cos(g)-o*sin(g),y+h,z+s*sin(g)+o*cos(g)],q={b:k.b,n:k.n,Q:(s,h,o)=>P(s,h-.1,o)}
+/** Línea amarilla por el eje de la 11A: en tramos de dos metros, y se corta en cebras, cuadrículas y bocacalles. */
+export function lineaOnce(){
+ const o=[],estorba=p=>cruces.some(c=>dentro(c,...p))||cebras.some(([a,b])=>hypot((a[0]+b[0])/2-p[0],(a[1]+b[1])/2-p[1])<5)
+ for(let i=1;i<ejeOnce.length;i++){
+  const a=ejeOnce[i-1],b=ejeOnce[i],L=hypot(b[0]-a[0],b[1]-a[1]),m=floor(L/2),P=s=>[a[0]+(b[0]-a[0])*s/L,a[1]+(b[1]-a[1])*s/L]
+  for(let j=0;j<m;j++)if((i>1||j>5)&&![P(j*L/m),P((j+1)*L/m)].some(estorba))o.push(tira(P(j*L/m),P((j+1)*L/m),.07))
+ }
+ return o
+}
+export function puesto(k,[x,z,c]){
+ const y=k.altura(x,z)+.2,g=.49,P=(s,h,o)=>[x+s*cos(g)-o*sin(g),y+h,z+s*sin(g)+o*cos(g)],q={b:k.b,n:k.n,Q:(s,h,o)=>{const [X,Y,Z]=P(s,h-.1,o);return k.punto([X,Z],Y)}} // punto() descuenta el terreno, como en el carrito
  sombrilla(q,0,0,c,1.35)
  const caja=(s,o,w,l,h,t,color,tapa=color)=>k.prisma([[s-w/2,o-l/2],[s+w/2,o-l/2],[s+w/2,o+l/2],[s-w/2,o+l/2]].map(v=>{const r=P(v[0],0,v[1]);return [r[0],r[2]]}),y+h,t,color,tapa)
  // Carro de dulces y tinto: cajón, repisa con cajas y dos ruedas.
@@ -68,6 +78,7 @@ export function* dibujar(b,t,n,d,altura,T){
  yield
  for(const c of cebras)for(const q of barras(c))if(aqui(q))s.ground(q,PINTURA,blanco,'solid',n===2)
  yield
+ for(const q of lineaOnce())if(aqui(q))s.ground(q,PINTURA,'#d9a92e','solid',n===2)
  for(const c of cruces)for(const q of cuadricula(c))if(aqui(q))s.ground(q,PINTURA,blanco,'solid',n===2)
  for(const p of puestos)if(celdaDe(p)===t.id)puesto(k,p)
  yield
