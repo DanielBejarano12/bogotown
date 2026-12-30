@@ -108,6 +108,8 @@ for(const persona of [undefined,0]){
 }
 const camera=new T.PerspectiveCamera(83,.45,.085,100)
 const actualizarVista=vistaEquipo(T,scene,camera),vista=camera.getObjectByName('Equipo en primera persona')
+// Los puños cargan después de abrir.
+await import('../dist/punosVista.js');await new Promise(r=>setTimeout(r))
 for(const [i,modelo] of [compacto,largo].entries()){
  const arma=i+1,indice=indices[i]-1
  for(let j=0;j<30;j++)actualizarVista({visible:true,arma,modelo:indices[i],apuntar:true})
