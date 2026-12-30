@@ -99,9 +99,9 @@ const placaCon=(real,vale)=>{for(let i=0;;i++){const c=carro({real,num:'P'+i});i
 }
 // De la moto y la bicicleta se tumba hacia el otro lado, de un empujón. La bicicleta nunca se vuela; la moto a veces.
 for(const tipo of ['moto','bike']){
- const q=escena(),c=carro({ride:true,tipo,casco:7,tomado:true});q.conductores.add(c)
+ const q=escena(),c=carro({ride:true,tipo,tomado:true});q.conductores.add(c)
  assert.equal(q.robo.intentar(c),true);q.pasar(3)
- assert.equal(q.p.seat,c,tipo);assert.equal(q.sacados[0].lado,1);assert.equal(q.sacados[0].casco,tipo==='moto'?7:null)
+ assert.equal(q.p.seat,c,tipo);assert.equal(q.sacados[0].lado,1)
  assert.ok(Math.min(...q.tirones)<-.9,'empuja');assert.deepEqual(q.delitos,['robo'])
  const h=escena({azar:()=>.95}),o=carro({ride:true,tipo,tomado:true});h.conductores.add(o);h.robo.intentar(o);h.pasar(3)
  assert.equal(h.p.seat,tipo==='moto'?null:o)

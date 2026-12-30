@@ -112,14 +112,14 @@ test('el conductor usa el costado libre, se incorpora y se aparta',()=>{
  assert.equal(q.g,null)
 })
 
-test('al que sacan del carro cae, se para y corre; al de la moto lo tumban con casco',()=>{
+test('al que sacan del carro cae, se para y corre; al de la moto lo tumban',()=>{
  for(const ride of [false,true]){
   const sim=escenario(),auto={}
   sim.p.x=-1.4;sim.p.z=-3
-  sim.bajarConductor(0,-3,0,0,{auto,ride,lado:ride?1:-1,ancho:.9,animo:'huye',casco:ride?0x222222:null})
+  const devuelto=sim.bajarConductor(0,-3,0,0,{auto,ride,lado:ride?1:-1,ancho:.9,animo:'huye'})
   const [q]=sim.conductores,alto=()=>q.cabeza.getWorldPosition(new T.Vector3()).y-1.3
   sim.avanzar(.05);assert.ok(q.g.visible,'sale en el acto')
-  assert.equal(q.cabeza.children.some(m=>m.geometry?.type==='SphereGeometry'),ride)
+  assert.equal(devuelto,q,'para vestirlo como iba')
   assert.ok(ride?alto()>1.2:alto()<1.55)
   sim.avanzar(1.1);assert.ok(alto()<.75,'tendido '+alto())
   assert.ok(ride?q.g.position.x>.8:q.g.position.x< -1.5)

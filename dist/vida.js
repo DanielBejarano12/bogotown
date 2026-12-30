@@ -1245,6 +1245,8 @@ function crear(q){
  g.traverse(m=>{if(m.isSkinnedMesh){
   m.material=m.material.clone();q.material=m.material;vestir(m.material,q,modelo)
   entradaLejana(m.material,q,modelo.realista)
+  // Con la figura de quien manejaba, el peatón solo presta los huesos.
+  q.figura&&=!!modelo.realista;m.visible=!q.figura
  }})
  q.sombra=contacto();g.add(q.sombra)
  q.brazos=['L','R'].map((lado,i)=>{
@@ -1275,7 +1277,6 @@ function crear(q){
  g.userData.peaton=g.userData.figuraSol=true
  compartirPose(q,g)
  scene.add(g);q.g=g;q.mix=mix;accesorios(q)
- if(q.casco!=null)ponerCasco(q)
 }
 // Al caminar cambia la lista de celdas, no necesariamente su contenido.
 // Conservamos el orden de las rutas (desempate de visibilidad) y un margen
@@ -1382,23 +1383,7 @@ function tirar(q,dt,p){
  j.reclamo=0
  q.f=min(1,q.f+dt*q.vel/q.len)
 }
-// El casco se lo lleva puesto quien iba en moto.
-let cascoGeo
-const cascos=new Map()
-function ponerCasco(q){
- if(!cascoGeo){
-  // La visera va pintada en los vértices del frente.
-  cascoGeo=new T.SphereGeometry(.134,28,20)
-  const v=cascoGeo.attributes.position,color=new Float32Array(v.count*3)
-  for(let i=0;i<v.count;i++)color.fill(v.getZ(i)>.05&&v.getY(i)>-.03&&v.getY(i)<.06?.03:1,3*i,3*i+3)
-  cascoGeo.setAttribute('color',new T.BufferAttribute(color,3))
- }
- if(!cascos.has(q.casco))cascos.set(q.casco,new T.MeshStandardMaterial({color:q.casco,roughness:.32,vertexColors:true}))
- const m=new T.Mesh(cascoGeo,cascos.get(q.casco))
- m.scale.set(.95,1.07,1.1);m.position.set(0,.09,.018);m.castShadow=true
- q.cabeza.add(m)
-}
-// tiron: {auto,lado,ride,ancho,animo,casco}. Sin él, el conductor se baja solo y se aparta.
+// tiron: {auto,lado,ride,ancho,animo}. Devuelve a quien cae, para vestirlo como iba (pilotosTrafico.js). Sin él, el conductor se baja solo y se aparta.
 export function bajarConductor(x,z,a,nivel=0,tiron=null){
  const forzado=tiron&&salidaTiron(x,z,a,nivel,tiron),salida=forzado||salidaConductor(x,z,a,nivel)
  if(!salida)return
@@ -1410,9 +1395,9 @@ export function bajarConductor(x,z,a,nivel=0,tiron=null){
   // Entre los modelos ya cargados, para que aparezca en el acto y no salga siempre la misma persona.
   const tipos=[...clases.keys()].filter(k=>typeof k==='number'),h=Math.imul(Math.round(x*137+z*197+tiempo*10),2654435761)>>>5
   const tipo=tipos.length?tipos[h%tipos.length]:h%4,piso=nivel+.188
-  conductores.push({...salida,conductor:true,tipo,modelo:clases.get(tipo)??personaDe(tipo,h),nivel,suelo:piso,f:0,vel:3.1,edad:0,espera:true,inicio:tiempo,casco:tiron.casco,
+  conductores.push({...salida,conductor:true,tipo,modelo:clases.get(tipo)??personaDe(tipo,h),nivel,suelo:piso,f:0,vel:3.1,edad:0,espera:true,inicio:tiempo,
    tiron:{t:0,m:TIRON[tiron.ride?'rueda':'carro'],lado:tiron.lado,animo:tiron.animo,tramos:0,queda:5.2,reclamo:0,libre:false,mide:0,piso}})
-  return
+  return conductores.at(-1)
  }
  const tipo=[0,2,1,3].find(k=>clases.has(k))??0
  conductores.push({...salida,conductor:true,tipo,modelo:clases.get(tipo)??personaDe(tipo,0),nivel,suelo:nivel,f:0,vel:2.22,edad:0,inicio:tiempo})

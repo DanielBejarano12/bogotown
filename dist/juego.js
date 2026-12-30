@@ -47,7 +47,7 @@ import {iniciar,montarThree} from './chico.js'
 import {T,mats,Batch,scene,camera,renderer,setup,iniciarEncuadre,iniciarReflejos,adelantarRecortes,anticiparActores,texturasListas,draw,adjust,fijarResolucion,ahorrarPixeles,$,V,PI,mobile,clamp} from './render.js'
 import {build} from './barrio.js'
 import {arborizacion} from './arborizacion.js'
-import {circuitosCerrados,createCars,programasAutos,mallasAutos,ubicarAuto,cars,traffic,moveTraffic,mostrarAutos,autosPorVer,enlazarManiobra,circuitoLigero} from './cars.js'
+import {circuitosCerrados,createCars,programasAutos,mallasAutos,ubicarAuto,cars,traffic,moveTraffic,mostrarAutos,autosPorVer,enlazarManiobra,circuitoLigero,telaConductor} from './cars.js'
 import {crearCiclovia} from './ciclovia.js'
 import {calidadInicial,limiteAhorro,quiereReconstruccion} from './escala.js'
 import {modeloPersona,realistas} from './modelosPersonas.js'
@@ -57,7 +57,7 @@ import {crearMovilidad} from './movilidad.js'
 import {tocarPiloto} from './rodantes.js'
 import {senales} from './semaforos.js'
 import {pulsoDe,dormirAutos} from './pulsoCiudad.js'
-import {createRides,updateRides,pilotos,pintarPilotos,pose as posePiloto} from './rides.js'
+import {createRides,updateRides,pilotos,pintarPilotos,vestirCaido,pose as posePiloto} from './rides.js'
 import {crearRestos} from './restosChoque.js'
 import {actor as p,vehiculoAccion,ocupado,step,reset,blocked,enter,quitarPiloto} from './control.js'
 import {misiones} from './misiones.js'
@@ -942,7 +942,10 @@ for(const cuando of ['cambio-idioma','guardar-lugar'])addEventListener(cuando,()
 // Queda en la calle y el vehículo, sin nadie. Los de al lado se asustan.
 function sacarConductor(c,tiron){
  const {x,z,a,nivel=0}=c
- quitarPiloto(c);bajarConductor(x,z,a,nivel,tiron)
+ quitarPiloto(c)
+ const q=bajarConductor(x,z,a,nivel,tiron)
+ // En un carro solo se le ve la camisa.
+ if(q)q.figura=vestirCaido(q,c.ride?c.ropa:{arriba:telaConductor[+c.suv||0],abajo:0x2f3136,casco:-1})
  if(!c.ride)ruidos.puerta(c,true)
  ruidos.gesto(0);alarmaPeatones(x,z,16)
 }

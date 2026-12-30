@@ -368,7 +368,7 @@ export function robos({hud,p,gente,say,ley,ruidos,jugador,alarmar,vidrio,ocupado
     e.fuera=true;c.forcejeo=0
     // Con un arma encima nadie se queda a reclamar.
     const lado=(p.x-c.x)*cos(c.a)+(p.z-c.z)*sin(c.a)<0?-1:1
-    sacar(c,{auto:c,ride:!!c.ride,ancho:c.semiancho,lado:c.ride?-lado:lado,animo:jugador.estado.arma>0||azar()<.5?'huye':'reclama',casco:c.tipo==='moto'?c.casco??0x1b1c20:null})
+    sacar(c,{auto:c,ride:!!c.ride,ancho:c.semiancho,lado:c.ride?-lado:lado,animo:jugador.estado.arma>0||azar()<.5?'huye':'reclama'})
     c.robo={abierto:true,robado:true}
    }
    if(e.t>=sube){terminar();tomar(c,true)}
