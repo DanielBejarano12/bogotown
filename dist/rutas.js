@@ -95,7 +95,7 @@ export function* buscar(g,o,d,{carro=true,rumbo=0,tope=()=>false}={}){
  return r
 }
 const bajar=async()=>{
- const r=await fetch('ciudad/rutas.bin?rutas=af0678eeba');if(!r.ok)throw Error('rutas HTTP '+r.status)
+ const r=await fetch('ciudad/rutas.bin?rutas=7d8091149c');if(!r.ok)throw Error('rutas HTTP '+r.status)
  return leerRed(new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
 }
 /** Lleva la ruta al día. `alCambiar` avisa al mapa abierto. */
