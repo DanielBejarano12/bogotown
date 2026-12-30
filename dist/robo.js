@@ -1,5 +1,6 @@
 // Robo de vehículos por pasos: revisar el carro, abrirlo, prenderlo y perder el rastreador.
-//  - Con alguien al volante: se llega a la puerta y se saca. Unos se dejan, otros forcejean o aceleran.
+//  - Con alguien al volante: se llega a la puerta y se saca. Unos se dejan, otros forcejean o aceleran. Al que se baja se le ve salir
+//    halado por la puerta, caer y pararse (vida.js). De la moto y la bicicleta se tumba de un empujón.
 //  - Parqueado: la ficha dice qué cerradura, alarma y rastreador trae. La ganzúa abre en silencio, el
 //    vidrio roto es rápido y dispara la alarma, y los de llave inteligente piden un clonador.
 //  - Ya adentro, los de llave común se prenden haciendo puente.
@@ -108,10 +109,14 @@ export const herramientas=caja()
 
 const CERRADURAS={abierta:'Sin seguro',llave:'Llave común',inteligente:'Llave inteligente'}
 const TOQUES=6
+// Segundos desde que se agarra al conductor: cuándo sale y cuándo queda libre la silla.
+const SACAR={carro:{sale:.3,sube:1.3},rueda:{sale:.24,sube:.92}}
+const curva=t=>t<0?0:t>1?1:t*t*(3-2*t)
 
 // tomar(): entrega el vehículo con las reglas de control.js y devuelve si se pudo.
+// sacar(): el conductor queda en la calle y el vehículo sin nadie, todavía sin subirse.
 // salir(): se baja del carro que no prendió. liberar() y retomar(): soltar el ratón para la ficha y volver a tomarlo.
-export function robos({hud,p,gente,say,ley,ruidos,jugador,alarmar,vidrio,ocupado,tomar,salir,liberar,retomar,azar=Math.random}){
+export function robos({hud,p,gente,say,ley,ruidos,jugador,alarmar,vidrio,ocupado,sacar,tomar,salir,liberar,retomar,azar=Math.random}){
  const estilo=document.createElement('style')
  estilo.textContent=`#robo{z-index:6;left:50%;bottom:calc(var(--bot) + 12px);transform:translateX(-50%);width:min(570px,94vw);pointer-events:auto;
   background:#0d1420f0;border:2px solid #ff6fb1;border-radius:18px;padding:13px 16px;box-shadow:0 8px 30px #000a;font-size:14px}
@@ -140,7 +145,7 @@ export function robos({hud,p,gente,say,ley,ruidos,jugador,alarmar,vidrio,ocupado
  const aros=Array.from(juego.querySelectorAll('svg'),s=>({s,meta:s.querySelector('.meta'),aguja:s.querySelector('.aguja'),centro:s.querySelector('.centro')}))
  const barraRastreo=aviso.querySelector('i'),textoRastreo=aviso.querySelector('span')
 
- // En curso: {c,f,fase,t,...}. Fases: menu, llegar, ganzua, clonar, vidrio, sacar, forcejeo, puente.
+ // En curso: {c,f,fase,t,...}. Fases: menu, llegar, ganzua, clonar, vidrio, sacar, jalar, puente.
  let e=null,rastreo=null,sonando=null
  const control={f:0,side:0,correr:false}
  const poner=(nodo,texto)=>{if(nodo.textContent!==texto)nodo.textContent=texto}
@@ -232,10 +237,17 @@ export function robos({hud,p,gente,say,ley,ruidos,jugador,alarmar,vidrio,ocupado
   if(op==='sacar'){
    // Con un arma en la mano nadie se pone a pelear.
    const n=jugador.estado.arma>0?0:azar()
-   e.actitud=n<.7?'cede':n<.88?'pelea':'huye'
+   // En bicicleta no hay motor con qué volarse ni puerta de dónde agarrarse.
+   e.actitud=n<.7||c.tipo==='bike'?'cede':n<.88&&!c.ride?'pelea':'huye'
    if(e.actitud==='pelea'){e.toques=0;mostrar(tr('¡Se resiste!'),segun(tactil?tr('Toca el botón varias veces'):tr('Pulsa E varias veces'),tr('Pulsa Y varias veces')))}
   }
   pintar()
+ }
+ // Lo agarra, lo saca y se sube cuando ya no estorba.
+ function agarrar(){
+  const c=e.c,m=SACAR[c.ride?'rueda':'carro']
+  juego.hidden=true
+  Object.assign(e,{fase:'jalar',t:0,m,fuera:false,actitud:null})
  }
  function escapar(c,texto){
   c.forcejeo=0;c.huye=(p.movilidad?.reloj??0)+7
@@ -293,12 +305,13 @@ export function robos({hud,p,gente,say,ley,ruidos,jugador,alarmar,vidrio,ocupado
   cerrarPanel();terminar()
   if(sentado)salir()
  }
- const robable=c=>!(!c||c.avion||c.tm||c.bus||c.sport||c.garaje||c.guiado||c.robo?.abierto||c.tomado||c.salud===0||c.real==='ambulancia'&&!ocupado(c)||
-  c.ride&&(ocupado(c)||c.tipo!=='moto'||c.delTrafico||c.vuelco))
+ const robable=c=>!(!c||c.avion||c.tm||c.bus||c.sport||c.garaje||c.guiado||c.robo?.abierto||c.tomado&&!c.ride||c.salud===0||c.real==='ambulancia'&&!ocupado(c)||
+  // Las del tráfico andan con "tomado" puesto: ahí sólo dice si se dibuja el piloto.
+  c.ride&&(c.vuelco||!ocupado(c)&&(c.tomado||c.tipo!=='moto'||c.delTrafico)))
  // La acción (E) sobre el vehículo más cercano. false: no hay nada que forzar y se sube como siempre.
  function intentar(c){
   if(!robable(c))return false
-  if(c.ride){
+  if(c.ride&&!ocupado(c)){
    e={c,fase:'llegar',luego:'abrir',t:0,junto:0}
    return true
   }
@@ -316,7 +329,7 @@ export function robos({hud,p,gente,say,ley,ruidos,jugador,alarmar,vidrio,ocupado
  function usar(){
   if(!e)return false
   if(e.fase==='sacar'&&e.actitud==='pelea'){e.toques++;barra.style.transform=`scaleX(${min(1,e.toques/TOQUES)})`;jugador.golpe();return true}
-  if(e.fase==='sacar')return true
+  if(e.fase==='sacar'||e.fase==='jalar')return true
   cancelar();return true
  }
 
@@ -337,8 +350,8 @@ export function robos({hud,p,gente,say,ley,ruidos,jugador,alarmar,vidrio,ocupado
   const adentro=e.fase==='puente'
   if(adentro?p.seat!==c:p.seat||c.obj?.visible===false||hypot(c.x-p.x,c.z-p.z)>7.5)return cancelar()
   if(e.fase==='menu')return
-  if(e.luego==='sacar'){
-   if(!ocupado(c))return cancelar()
+  if(e.luego==='sacar'&&!e.fuera){
+   if(!ocupado(c)||c.vuelco)return cancelar()
    // El tráfico (movilidad.js) lo sostiene quieto mientras tanto.
    c.forcejeo=(p.movilidad?.reloj??0)+.4
   }
@@ -348,11 +361,24 @@ export function robos({hud,p,gente,say,ley,ruidos,jugador,alarmar,vidrio,ocupado
    if(e.t>.75)abrirPuerta(c)
    return
   }
+  if(e.fase==='jalar'){
+   const {sale,sube}=e.m,k=curva((e.t-sale+.14)/.26)*(1-curva((e.t-sale-.22)/.4))
+   jugador.tirar(c.ride?-k:k)
+   if(!e.fuera&&e.t>=sale){
+    e.fuera=true;c.forcejeo=0
+    // Con un arma encima nadie se queda a reclamar.
+    const lado=(p.x-c.x)*cos(c.a)+(p.z-c.z)*sin(c.a)<0?-1:1
+    sacar(c,{auto:c,ride:!!c.ride,ancho:c.semiancho,lado:c.ride?-lado:lado,animo:jugador.estado.arma>0||azar()<.5?'huye':'reclama',casco:c.tipo==='moto'?c.casco??0x1b1c20:null})
+    c.robo={abierto:true,robado:true}
+   }
+   if(e.t>=sube){terminar();tomar(c,true)}
+   return
+  }
   if(e.fase==='sacar'){
-   if(e.actitud==='cede'&&e.t>.75){terminar();if(tomar(c,true))c.robo={abierto:true,robado:true};return}
+   if(e.actitud==='cede'&&e.t>(c.ride?.06:.3))return agarrar()
    if(e.actitud==='huye'&&e.t>.45)return escapar(c,tr('¡Aceleró y se te voló!'))
    if(e.actitud==='pelea'){
-    if(e.toques>=TOQUES){terminar();if(tomar(c,true))c.robo={abierto:true,robado:true};return}
+    if(e.toques>=TOQUES)return agarrar()
     if(e.t>3.4)return escapar(c,tr('No se dejó bajar y arrancó'))
    }
    return
@@ -389,6 +415,8 @@ export function robos({hud,p,gente,say,ley,ruidos,jugador,alarmar,vidrio,ocupado
   limpiar(){cancelar();callar();rastreo=null;aviso.hidden=true},
   // Ni se camina ni se maneja mientras tanto.
   get activo(){return !!e&&e.fase!=='menu'},
+  // Ya lo tiene agarrado: no hay nada que oprimir.
+  get sacando(){return e?.fase==='jalar'},
   // Lo que dice el botón de acción mientras tanto, y el que ofrece junto a un vehículo cerrado (o null).
   get etiqueta(){return tr(e?.actitud==='pelea'?'Forcejear':'Desistir')},
   rotulo:c=>!robable(c)||ocupado(c)?null:tr(c.ride?'Robar moto':'Robar carro'),

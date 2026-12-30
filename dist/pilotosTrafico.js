@@ -87,6 +87,7 @@ export async function pilotosTrafico({T,scene,ligeros,telefono=false,traer=desca
   for(let i=0;i<lista.length;i++){const f=lista[(desde+i)%lista.length],n=veces(f);if(n<m){m=n;mejor=f}}
   const de=(colores,k)=>colores[(semilla>>k)%colores.length]
   Object.assign(s,{f:mejor,activo:true,cerca:false,parado:(l.marcha||0)>.35?0:1,arriba:de(mejor.tintes?.arriba??ROPA,4),abajo:de(mejor.tintes?.abajo??ROPA,9),casco:mejor.usos[0]==='reparto'?0x1b1c20:de(CASCO,14)})
+  l.casco=s.casco // lo conserva si lo bajan de la moto (vida.js)
  }
  function soltar(l,s){
   s.activo=false

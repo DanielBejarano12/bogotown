@@ -701,7 +701,7 @@ function animaciones(T,{scene,clips,clone,medidas:m,poses},raiz,armasReales,sinE
   montado.montar(b,vuelta,parado)
   return true
  }
- return {montar,animar(dt,{x:X,y:Y,z:Z,a,obstaculo,velocidad=0,salto=0,trepando=false,vertical=0,ataque=-1,arma=0,modelo=arma,apuntar=false,pitch=0,combo=0,desde,manos=false}){
+ return {montar,animar(dt,{x:X,y:Y,z:Z,a,obstaculo,velocidad=0,salto=0,trepando=false,vertical=0,ataque=-1,arma=0,modelo=arma,apuntar=false,pitch=0,combo=0,desde,manos=false,tiron=0}){
   if(sobre)apear()
   tiempo+=dt
   labor+=((manos?1:0)-labor)*(1-exp(-dt*11))
@@ -744,7 +744,7 @@ function animaciones(T,{scene,clips,clone,medidas:m,poses},raiz,armasReales,sinE
   const apuntado=arma?max(mira,guardia,golpe):0
   const giro=arma?.24*apuntado:(combo?-1:1)*(.62*golpe-.14*guardia)
   // Tronco total (pelvis + espalda) de ~5° trotando a ~8° a 5.25 m/s.
-  const inclinar=mezcla(.04*andar+mezcla(.075,.12,intensidad)*pesoCarrera+.13*aire+.36*trepa+.16*aterrizaje+.11*golpe+.16*labor,
+  const inclinar=mezcla(.04*andar+mezcla(.075,.12,intensidad)*pesoCarrera+.13*aire+.36*trepa+.16*aterrizaje+.11*golpe+.16*labor-(tiron>0?.5:.32)*tiron,
    alta?.72+.13*rodilla:.77,peso)
   if(peso){
    cadera.rotateX(peso*(alta?.21+.27*rodilla:.39))
@@ -847,10 +847,10 @@ function animaciones(T,{scene,clips,clone,medidas:m,poses},raiz,armasReales,sinE
    h.quaternion.slerp(objetivo,atacar)
    if(labor>.01){
     // Las dos manos adelante, a la altura de la chapa, con movimientos cortos.
-    euler.set(-1.02+.05*sin(tiempo*8.3+i*2.1)-inclinar*.5,0,-k*.62,'XZY')
+    euler.set(-1.02+.05*sin(tiempo*8.3+i*2.1)-inclinar*.5+(tiron>0?.55:.42)*tiron,0,-k*.62,'XZY')
     objetivo.setFromEuler(euler).premultiply(inv)
     h.quaternion.slerp(objetivo,labor*(1-atacar))
-    flex=mezcla(flex,.62+.09*sin(tiempo*6.1+i),labor)
+    flex=mezcla(flex,.62+.09*sin(tiempo*6.1+i)+(tiron>0?1.05:.5)*tiron,labor)
    }
    c.quaternion.setFromAxisAngle(eje,-mezcla(flex,.15+.42*retroceso,atacar))
    mano.rotation.set(.046*k*cos(ang),-k*(.15+.19*cubrir),-.025*k)

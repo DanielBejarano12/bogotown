@@ -59,7 +59,7 @@ import {senales} from './semaforos.js'
 import {pulsoDe,dormirAutos} from './pulsoCiudad.js'
 import {createRides,updateRides,pilotos,pintarPilotos,pose as posePiloto} from './rides.js'
 import {crearRestos} from './restosChoque.js'
-import {actor as p,vehiculoAccion,ocupado,step,reset,blocked,enter} from './control.js'
+import {actor as p,vehiculoAccion,ocupado,step,reset,blocked,enter,quitarPiloto} from './control.js'
 import {misiones} from './misiones.js'
 import {trabajos} from './trabajos.js'
 import {COMIDAS,taller} from './economia.js'
@@ -657,7 +657,7 @@ const jugador=accion({T,scene,camera,p,contacto,altura,bloqueo:blocked,piso,say,
  activar:soltarVista,invalidar:()=>suavizado.invalidar(),tercera:tercera&&!soloVista,estatica:soloVista,alDisparar:disparoJugador,persona:personaDe(ropero.puesta)})
 const vestuario=ropa({hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),vestir:id=>jugador.vestir(id),alComprar:()=>ruidos.compra()})
 const robo=robos({hud:$('#hud'),p,gente,say,ley,ruidos,jugador,ocupado,
- alarmar:alarmaPeatones,tomar:abordar,salir:()=>use(),liberar:()=>raton?.soltar(),retomar:()=>{if(!tactil&&!document.body.classList.contains('mando'))raton.tomar()},
+ alarmar:alarmaPeatones,sacar:sacarConductor,tomar:abordar,salir:()=>use(),liberar:()=>raton?.soltar(),retomar:()=>{if(!tactil&&!document.body.classList.contains('mando'))raton.tomar()},
  vidrio:(c,q)=>restos.soltar({x:q.x,z:q.z,nx:-sin(q.a),nz:cos(q.a),auto:true},altura(q.x,q.z)+(c.nivel||0)+1.1,2.6)})
 // El comprador se lleva el carro: vuelve a la reserva de donde salió.
 function venderAuto(c){
@@ -939,6 +939,13 @@ for(const cuando of ['cambio-idioma','guardar-lugar'])addEventListener(cuando,()
  if(p.seat?.avion||hogar.adentro||viajando)return
  try{sessionStorage.setItem('bogotown.regreso',[p.x,p.z,Math.atan2(Math.sin(p.a),Math.cos(p.a)),.09].map(n=>n.toFixed(3)).join())}catch{}
 })
+// Queda en la calle y el vehículo, sin nadie. Los de al lado se asustan.
+function sacarConductor(c,tiron){
+ const {x,z,a,nivel=0}=c
+ quitarPiloto(c);bajarConductor(x,z,a,nivel,tiron)
+ if(!c.ride)ruidos.puerta(c,true)
+ ruidos.gesto(0);alarmaPeatones(x,z,16)
+}
 // Subirse a uno al que ya se le abrió la puerta. quitado: llevaba conductor, que queda en la calle y denuncia.
 function abordar(c,quitado){
  const msg=enter(piso,bajarConductor,c)
@@ -1438,7 +1445,7 @@ function tick(now){
    const cerca=p.seat?null:vehiculoAccion(piso)
    const charlar=volando||piso.enBus?null:gente.etiqueta(),puesto=volando||charlar?null:puestoCercano(),comida=puesto&&COMIDAS[puesto.tipo]
    const cabina=volando?null:elevador(),casa=hogar.adentro?hogar.etiqueta():null
-   $('#action').hidden=robo.activo?false:hogar.adentro?!casa:volando?!p.seat.puedeBajar():p.seat?abs(p.v)>1.05:!(cabina||cerca||charlar||comida)
+   $('#action').hidden=robo.activo?robo.sacando:hogar.adentro?!casa:volando?!p.seat.puedeBajar():p.seat?abs(p.v)>1.05:!(cabina||cerca||charlar||comida)
    if(robo.activo)informar('#action span',robo.etiqueta)
    else if(casa)informar('#action span',casa)
    else if(hogar.adentro){} // adentro no se ofrece nada de la calle

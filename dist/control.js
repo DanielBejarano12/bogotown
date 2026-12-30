@@ -108,6 +108,15 @@ export function vehiculoAccion(piso){
  if(!bus)return closest(piso?.offset||0,piso?.buses)
  return piso.enCabina&&bus.disponible&&bus.obj?.visible&&bus.salud!==0&&!bus.tomado?bus:null
 }
+// Deja el vehículo sin su conductor, quieto donde está. En las dos ruedas pasa de la flota del tráfico a las monturas antes del
+// siguiente paso: así no sigue su ruta ni se detecta a sí mismo como obstáculo.
+export function quitarPiloto(c){
+ if(!c.ride){c.tomado=true;c.marcha=0;return}
+ const flota=actor.movilidad.ligeros
+ flota.splice(flota.indexOf(c),1)
+ Object.assign(c,{activo:false,tomado:false,marcha:0,ruta:null,origenLigero:null,delTrafico:true})
+ rides.push(c);poseRide(c)
+}
 // elegido: el vehículo al que ya se le abrió la puerta (robo.js), aunque haya otro más cerca.
 export function enter(piso,alTomar,elegido){
  let p=actor,c=p.seat
@@ -139,12 +148,7 @@ export function enter(piso,alTomar,elegido){
  if(c.ride){
   if(c.vuelco&&blocked(c.x,c.z,.42,null,true,c.nivel||0))return 'Despeja el vehículo para poder levantarlo'
   if(ocupado(c)){
-   // Transferir el mismo objeto antes del siguiente paso de tráfico.
-   // Así no se mueve por la ruta ni se detecta a sí mismo como obstáculo.
-   const flota=p.movilidad.ligeros
-   flota.splice(flota.indexOf(c),1)
-   c.activo=false;c.marcha=0;c.ruta=null;c.origenLigero=null;c.delTrafico=true
-   rides.push(c)
+   quitarPiloto(c)
    alTomar?.(c.x,c.z,c.a,c.nivel||0)
   }
   c.vuelco=null;c.tomado=true;c.nivel=piso?.offset||0;poseRide(c)
@@ -157,7 +161,7 @@ export function enter(piso,alTomar,elegido){
   return ''
  }
  if(ocupado(c)){
-  c.tomado=true;c.marcha=0
+  quitarPiloto(c)
   alTomar?.(c.x,c.z,c.a,c.nivel||0)
  }
  detenerGolpe(c);c.bahia=false;c.contacto=0;c.desplazado=true
