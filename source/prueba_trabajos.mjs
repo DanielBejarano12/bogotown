@@ -75,7 +75,7 @@ assert.equal(arsenal.plata,saldo)
 job.fallar()
 const car={x:103.9,z:-120,salud:25,pintura:{color:new T.Color(0xff0000)}},ley={estrellas:1,visto:false,limpiar(){this.estrellas=0}}
 const shop=taller({hud,say,gente,auto:()=>car,reparar:c=>c.salud=100,ley}),arm=armeria({hud,say,gente})
-arsenal.sumar(500000)
+arsenal.sumar(5000000)
 assert.equal(shop.puntos().length,9);assert.equal(arm.puntos().length,9)
 for(const q of gente.lista.slice(4)){assert.ok(existsSync(new URL('calle/'+q.persona+'.bin',dir)));q.alHablar();gente.abierto.e()}
 console.log('18 comercios con modelos, apertura y cierre OK')
