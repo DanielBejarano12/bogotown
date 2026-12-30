@@ -753,8 +753,9 @@ function moverOrilla(q,r,p,dt){
  // Quieto no se corre de lado: al arrancar daría un salto.
  if(antes===meta||r.parado&&abs(antes)>.45)return
  r.orilla=antes+max(-.7*dt,min(.7*dt,meta-antes))
- // Si ahí hay un carro parqueado o un andén, se queda como venía.
- if(abs(r.orilla)>abs(antes)&&!despejado(q,r,p,r.d,r.d+6,3))r.orilla=antes
+ // Si ahí hay un carro parqueado o un andén, se queda como venía. De metro en metro:
+ // más separadas, las muestras se saltan al último parqueado de la fila.
+ if(abs(r.orilla)>abs(antes)&&!despejado(q,r,p,r.d-1,r.d+6,1))r.orilla=antes
 }
 // ¿Queda libre el carril por donde pasa la ambulancia, de d a fin? Mira a dónde llegan los demás mientras ella pasa.
 // Por la mitad de la vía (`mitad`) sólo estorba quien venga de frente sin arrimarse.
@@ -1123,6 +1124,7 @@ export function rutaLigera(q,p,inicial=false){
   // termina en la boca se quedarían detenidas en el carril (Cra 13A en Bavaria).
   if(copia.pasos.some(pa=>pa.inicio+pa.s.l>inicio&&(pa.s.nivelRuta||pa.s.subterraneo)))continue
   q.ruta=copia;q.d=inicio
+  copia.tope=q=>media?.turnoLigero(q,copia,circulando,posicion)??Infinity
   if(muestraLigera(q,q.d)){q.origenLigero=auto;return true}
  }
  return false

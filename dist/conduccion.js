@@ -82,13 +82,21 @@ function enCiega(q,r,circulando){
 export const turno=(q,r,circulando,...l)=>Math.min(esquina(q,r,circulando,...l),enCiega(q,r,circulando))
 // Con una orilla parqueada, los dos sentidos se reparten lo que queda.
 const angosta=s=>s.angosta??=s.carril<1||s.b.salidas.some(t=>t.b===s.a&&t.carril<1)
-function esquina(q,r,circulando,posicion,extra,dt){
+// Dos calzadas que se juntan en punta: se espera donde ya caben las dos, no en la punta, que tapa la salida.
+const punta=s=>{
+ if(s.punta===undefined){
+  s.punta=0
+  if(s.unico)for(const t of s.b.salidas)if(t.b!==s.a&&t.u*s.u+t.v*s.v<-.85)s.punta=max(s.punta,min(6,2.1/max(.1,abs(t.u*s.v-t.v*s.u))+2.24-BOCA))
+ }
+ return s.punta
+}
+function buscarPaso(r,extra){
  if(r.paso&&r.d>r.paso.hasta)r.paso=null
  if(!r.paso){
   r.turno=false;r.espera=0
   for(let k=r.i+1;k<r.pasos.length;k++){
    const {s,inicio}=r.pasos[k]
-   if(inicio>r.d+34)return Infinity
+   if(inicio>r.d+34)return null
    const t=r.pasos[k-1].s
    // También en los codos cerrados: con carros parqueados no caben dos a la vez.
    if(brazos(s.a)<3&&t.u*s.u+t.v*s.v>.45||s.nivelRuta||s.subterraneo!==undefined)continue
@@ -96,11 +104,29 @@ function esquina(q,r,circulando,posicion,extra,dt){
    let hasta=inicio+BOCA+extra
    for(let j=k+1;j<r.pasos.length&&r.pasos[j].inicio<min(hasta+BOCA+1,inicio+24);j++)if(brazos(r.pasos[j].s.a)>2)hasta=r.pasos[j].inicio+BOCA+extra
    // Con la orilla parqueada se va por el centro: esperar más atrás, sin tapar la salida.
-   r.paso={desde:inicio-BOCA-extra-(!t.unico&&(angosta(t)||t.u*s.u+t.v*s.v<-.4)?3.2:0),hasta,s:t,sale:inicio};break
+   r.paso={desde:inicio-BOCA-extra-(!t.unico&&(angosta(t)||t.u*s.u+t.v*s.v<-.4)?3.2:punta(t)),hasta,s:t,sale:inicio};break
   }
-  if(!r.paso)return Infinity
  }
- const p=r.paso,falta=p.desde-r.d
+ return r.paso
+}
+/** Motos y bicis: con un carro en su turno que se les cruza, esperan en la misma línea. */
+export function turnoLigero(q,r,circulando,posicion){
+ r.d=q.d
+ const p=buscarPaso(r,0)
+ if(!p)return Infinity
+ const falta=p.desde-r.d
+ if(falta>12||falta<-1.5||p.s.tipo>1||q.hastaRojo<40)return Infinity
+ if(!((r.veces=(r.veces||0)+1)%5)||r.cede===undefined){
+  const mia=muestras(posicion,r,p.desde,p.hasta)
+  r.cede=false
+  for(const [o,b] of circulando)if(b.turno&&b.paso&&b.parado<6&&abs(o.x-q.x)<48&&abs(o.z-q.z)<48&&cos(o.a-q.a)<.7&&chocan(mia,muestras(posicion,b,b.d,b.paso.hasta))){r.cede=true;break}
+ }
+ return r.cede?max(0,falta*1.7):Infinity
+}
+function esquina(q,r,circulando,posicion,extra,dt){
+ const p=buscarPaso(r,extra)
+ if(!p)return Infinity
+ const falta=p.desde-r.d
  if(r.turno)return Infinity
  // Con la avenida va la preferencia. Al que lo cogió adentro no se le para.
  if(r.d>p.sale-BOCA-extra+1.5||p.s.tipo>1){if(falta<14)r.turno=true;return Infinity}
@@ -112,7 +138,7 @@ function esquina(q,r,circulando,posicion,extra,dt){
   const mia=muestras(posicion,r,p.desde,p.hasta),sigue=muestras(posicion,r,p.sale+2,p.hasta+3)
   let libre=true
   for(const [o,b] of circulando){
-   if(o===q||abs(o.x-q.x)>38||abs(o.z-q.z)>38||abs((o.nivel||0)-(q.nivel||0))>2.4)continue
+   if(o===q||abs(o.x-q.x)>48||abs(o.z-q.z)>48||abs((o.nivel||0)-(q.nivel||0))>2.4)continue
    // Si al otro lado hay alguien quieto, esperar afuera.
    if(b.v<.8&&r.espera<LARGA&&sigue.some(([x,z,a])=>hypot(x-o.x,z-o.z)<3&&cos(a-o.a)>.3)){libre=false;break}
    const misma=b.paso&&b.paso.s.a.x===p.s.a.x&&b.paso.s.a.z===p.s.a.z&&b.paso.s.b.x===p.s.b.x&&b.paso.s.b.z===p.s.b.z

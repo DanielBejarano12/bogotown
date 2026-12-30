@@ -230,7 +230,8 @@ export function crearMovilidad(trafico,estacionados){
    // La lista de personas queda con huecos si solo uno de los cruces está cerca.
    if(!o||o===q||!o.activo||grupo===caminantes&&abs((o.nivel||0)-(q.nivel||0))>2.4)continue // quien cruza sobre un puente no frena a los de abajo
    const dx=o.x-q.x,dz=o.z-q.z,f=dx*u+dz*v
-   if(f<=0||f>25||abs(dx*v-dz*u)>(q.ride?1.04:(q.contorno?.ancho??.96)+.53))continue
+   // Una moto a la altura de la puerta va al lado, no adelante: si los dos se esperan, ninguno arranca.
+   if(f<=(o.ride?largo:0)||f>25||abs(dx*v-dz*u)>(q.ride?1.04:(q.contorno?.ancho??.96)+.53))continue
    tope=min(tope,aproximacion(f-largo-(o.ride?1.7:1.05)))
   }
   q.enFila=tope<.8
