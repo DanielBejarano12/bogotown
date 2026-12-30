@@ -218,14 +218,15 @@ export function agachado(e,b){
 }
 // Caminando adolorido: paso corto, espalda algo doblada y poco braceo. `f` va de 0 a 1 en dos pasos.
 export const ZANCADA=.3
-export function caminante(e,b,f){
+export const dePie=(e,b)=>caminante(e,b,.25,0)
+export function caminante(e,b,f,anda=1){
  const c=enSillin(e,b),A=e.alto,a=2*PI*f,H=alturaDePie(e),piso=c[1]-H,sube=.012*cos(2*a)
  const P=erguido(e,[c[0]+.012*sin(a),c[1]+sube-.012,c[2]],.06,.2,{vuelta:.07*cos(a),cabeza:.16,ladeo:.02*sin(a)})
  for(const h of [11,14]){
   const u=e.rep[h][0]>0?1:-1,q=(f+(u>0?0:.5))%1,vuela=q>.5,k=vuela?(q-.5)*2:q*2
   // La primera mitad pisa y se va quedando atrás; la segunda vuelve adelante levantado.
   const z=vuela?lerp(ZANCADA,-ZANCADA,k*k*(3-2*k)):lerp(-ZANCADA,ZANCADA,k),alza=vuela?sin(PI*k):0
-  pie(P,h,[u*.09,piso+.012+.085*alza,c[2]+(z-.118)*A],vuela?.55*(1-k):.35*suave(.7,1,k),.12,[u*.08,0,-1])
+  pie(P,h,[u*.09,piso+.012+.085*alza*anda,c[2]+(z*anda-.118)*A],vuela?.55*(1-k)*anda:.35*suave(.7,1,k),.12,[u*.08,0,-1])
  }
  for(const h of [5,8]){
   const u=e.rep[h][0]>0?1:-1,v=cos(a)*u

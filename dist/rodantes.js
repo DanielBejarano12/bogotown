@@ -118,7 +118,7 @@ function objetivo(q,m,p){
  }
  return tope
 }
-const suave=t=>{t=min(1,max(0,t));return t*t*(3-2*t)}
+export const suave=t=>{t=min(1,max(0,t));return t*t*(3-2*t)}
 function restaurar(q){
  const datos=q.obj.userData,piloto=datos.rider
  if(q.vuelco?.articulado)datos.articular(q.vuelco,0,0,0)
@@ -129,7 +129,7 @@ function restaurar(q){
 // levanta, camina hasta la montura, la alza y se vuelve a subir. Todo se decide una vez al caer; por cuadro sólo se evalúa.
 const G=9.81,ROCE=6.5,SUELO=.202,ESPALDA=.15,ALZARSE=1.25,ANDAR=1.3,MONTAR=1.12
 const sinMuro=(bloqueo,x,z,radio,excepto,nivel)=>!bloqueo(x,z,radio,excepto,true,nivel)
-function lanzar(q,r,bloqueo){
+export function lanzar(q,r,bloqueo){
  const bici=q.tipo==='bike',u=sin(q.a),v=cos(q.a),nivel=q.nivel||0,h=q.obj.userData.cadera??.84
  // choques.js y los tiros dan el recorrido del chasis; de ahí sale la rapidez con que se separa el cuerpo.
  const rapidez=min(15,r.rapidez??r.dist/.42)
@@ -166,7 +166,7 @@ function recorrido(r,t){
  const s=min(r.frena,t-r.aire)
  return r.vh*r.aire+.6*r.vh*s-.5*ROCE*s*s
 }
-function deslizarPiloto(q,r,bloqueo){
+export function deslizarPiloto(q,r,bloqueo){
  if(r.parado||r.andado>=r.vh*r.aire&&r.t>r.quieto+.1)return
  const meta=recorrido(r,r.t),aire=r.t<r.aire
  let d=meta-r.andado
@@ -224,28 +224,35 @@ function caminar(q,r,dt,bloqueo){
  r.px=x;r.pz=z
 }
 // Giro más corto de a hasta b.
-const torcer=(a,b,k)=>a+atan2(sin(b-a),cos(b-a))*k
+export const torcer=(a,b,k)=>a+atan2(sin(b-a),cos(b-a))*k
+// El cuerpo en el aire y tendido, igual para el jugador (caidaJugador.js): deja en r su rumbo, cabeceo, ladeo, altura y pose.
+// `h` es la altura de la cadera en el sillín.
+export function volar(r,h){
+ const {t,gesto}=r,suelo=r.voltereta?ESPALDA:SUELO
+ r.cabeceo=r.ladeo=0
+ if(t<r.aire){
+  const k=t/r.aire
+  r.alto=max(suelo,h+r.vy*t-G*t*t/2)
+  r.guiño=r.rumbo*suave(k*1.6)
+  if(r.voltereta)r.cabeceo=-1.5*PI*k
+  else r.ladeo=-1.55*r.salida*suave((k-.05)/.95)
+  gesto.de=-1;gesto.a=r.voltereta?CAIDA.tirado:CAIDA.tendido;gesto.k=suave(t/.24)
+  return gesto.k
+ }
+ // Un rebote corto y luego el arrastre.
+ const s=t-r.aire,bote=.07*min(1,r.vy/3)*max(0,1-s/.32)*abs(sin(PI*s/.16))
+ r.alto=suelo+bote;r.guiño=r.rumbo
+ if(r.voltereta)r.cabeceo=PI/2;else r.ladeo=-1.55*r.salida
+ gesto.de=gesto.a=r.voltereta?CAIDA.tirado:CAIDA.tendido;gesto.k=0
+ return 1
+}
 function animarPiloto(q,p,r,u,v,giro,apoyo){
  const datos=q.obj.userData,piloto=datos.rider,h=datos.cadera??.84,sz=datos.montura?.sillin[2]??0
  const pie=r.alturas?.[0]??.9,baja=r.alturas?.[1]??.5,{t,gesto}=r
  // Rumbo del cuerpo respecto a la montura, cabeceo, ladeo y altura de la cadera.
- let guiño=0,cabeceo=0,ladeo=0,alto,soltura=0
+ let soltura=volar(r,h),{guiño,cabeceo,ladeo,alto}=r
  const alzarse=r.llega==null&&t<=r.yace?0:min(1,max(0,(t-r.yace)/ALZARSE)),suelo=r.voltereta?ESPALDA:SUELO
  const montar=r.llega==null?0:suave((t-r.llega)/MONTAR)
- if(t<r.aire){
-  const k=t/r.aire
-  alto=max(suelo,h+r.vy*t-G*t*t/2)
-  guiño=r.rumbo*suave(k*1.6)
-  if(r.voltereta)cabeceo=-1.5*PI*k
-  else ladeo=-1.55*r.salida*suave((k-.05)/.95)
-  gesto.de=-1;gesto.a=r.voltereta?CAIDA.tirado:CAIDA.tendido;gesto.k=soltura=suave(t/.24)
- }else{
-  // Un rebote corto y luego el arrastre.
-  const s=t-r.aire,bote=.07*min(1,r.vy/3)*max(0,1-s/.32)*abs(sin(PI*s/.16))
-  alto=suelo+bote;guiño=r.rumbo;soltura=1
-  if(r.voltereta)cabeceo=PI/2;else ladeo=-1.55*r.salida
-  gesto.de=gesto.a=r.voltereta?CAIDA.tirado:CAIDA.tendido;gesto.k=0
- }
  if(alzarse>0){
   const a=suave(alzarse*1.8),b=suave((alzarse-.5)*2)
   cabeceo*=1-a;ladeo*=1-a
@@ -454,7 +461,7 @@ function estrellarse(m,p,q,x,z,bloqueo){
  tumbar(m,q,u,w,v,cierreV,min(.6,v*.05),cierreV>=6.5&&bajo?c:null,bloqueo)
  q.vuelco.propia=true
  // Al jugador también le duele: juego.js se lo descuenta de la salud.
- if(o===p)m.atropello={fuerza:cierreV,tipo:q.tipo}
+ if(o===p)m.atropello={fuerza:cierreV,tipo:q.tipo,dx:u,dz:w}
  return true
 }
 // El jugador en bicicleta o moto contra otra: el que iba montado también se cae. (x,z,a) es a donde quería avanzar.
