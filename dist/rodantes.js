@@ -2,7 +2,6 @@ import {cierre} from './calzadaCerrada.js'
 // Tráfico ligero. Los circuitos se comparten con los carros, pero cada piloto
 // decide su velocidad y su posición lateral. El jugador conserva sus monturas.
 import {entradaCilindro} from './impactos.js'
-import {topeCiclo} from './carriles.js'
 const {sin,cos,min,max,abs,hypot}=Math
 const calles=[0,0,4,0,5,1,2,4,0,5,2,1,0]
 let estreno=0 // revisión de la ciclovía ya aplicada
@@ -277,7 +276,7 @@ export function circular(p,dt,fuera,iniciar,muestra,bloqueo,pose,trazar,inicial=
    q.ambarX=undefined;q.hastaRojo=Infinity
   }
   if(!nuevo&&q.marcha===0&&q.bloqueado>m.reloj)continue
-  const tope=nuevo?0:min(objetivo(q,m),q.ruta?.pts?min(topeCiclo(q),gente(q,m)):Infinity)
+  const tope=nuevo?0:min(objetivo(q,m),q.ruta?.pts?min(q.ruta.tope(q),gente(q,m)):Infinity)
   if(!nuevo&&tope===0&&q.marcha===0&&q.hueco==null)continue
   q.marcha=min(q.marcha+dt*(bici?1.84:5.1),max(tope,q.marcha-dt*8.4))
   if(q.enFila)q.marcha=min(q.marcha,tope)

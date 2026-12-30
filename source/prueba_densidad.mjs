@@ -23,9 +23,10 @@ import {viasTransito94} from '../dist/sentidos94.js'
 import {preparar} from './prueba_carga.mjs'
 
 const base=new URL('../dist/',import.meta.url)
-const fuente=async ruta=>(await readFile(ruta,'utf8')).replace(/^import .*$/gm,'').replace(/^export \{.*$/gm,'').replace(/^export /gm,'')
+const conduccion=await import('../dist/conduccion.js')
+const fuente=async ruta=>(await readFile(ruta,'utf8')).replace(/^import .*$/gm,'').replace(/^export \{.*$/gm,'').replace(/^export /gm,'').replace(/^import\('.\/conduccion.*$/m,'media=conduccion')
 const archivo=nombre=>new URL(nombre+'.js',base)
-const cargar=(codigo,mas,lista)=>{const deps={cierre,...mas};return new Function(...Object.keys(deps),codigo+';return {'+lista+'}')(...Object.values(deps))}
+const cargar=(codigo,mas,lista)=>{const deps={cierre,conduccion,...mas};return new Function(...Object.keys(deps),codigo+';return {'+lista+'}')(...Object.values(deps))}
 const {permiteParqueoEnDosSentidos}=cargar(await fuente(archivo('parqueados')),{streetX:()=>0,patio93:[],registrarLote(){}},'permiteParqueoEnDosSentidos')
 const parque=await fuente(archivo('parque'))
 const {obstaculosParque,ajustarArbolesParque}=cargar(parque,{},'obstaculosParque,ajustarArbolesParque')
