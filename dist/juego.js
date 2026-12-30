@@ -635,7 +635,7 @@ const camello=trabajos({T,scene,p,altura,say,hud:$('#hud'),gente,paradas:paradas
 const red=multijugador({T,scene,p,altura,piso,say,hud:$('#hud'),salud:jugadorSalud,sonar:(id,pos)=>{ruidos.disparo(id,pos);alarma(pos.x,pos.z)},liberar:stop,
  ir:(x,z,a,nombre)=>paused||hogar.ocupado||jugadorSalud.muerto||mision.activa?say(tr('Termina lo que estás haciendo para ir')):viajar(x,z,a,.13,nombre)})
 const mecanica=taller({hud:$('#hud'),say,gente,liberar:()=>raton?.soltar(),auto:()=>ultimoAuto,reparar:c=>desgasteAutos.reparar(c),ley,alPagar:()=>ruidos.compra()})
-let ultimoAuto=null
+let ultimoAuto=null,bocanada=0
 // Con una misión o un turno en marcha el mapa solo muestra lo de ese encargo.
 const enEncargo=()=>mision.activa||camello.activo
 // Comida de los vendedores ambulantes: E junto al puesto.
@@ -1322,6 +1322,8 @@ function tick(now){
    // Chispas contra un carro, polvo contra un muro: se ve dónde fue.
    const g=p.puntoGolpe
    if(g)restos.soltar(g,altura(g.x,g.z)+(p.seat?.nivel||0)+.55,p.impacto)
+   // La moto o la bicicleta también queda golpeada. No se cae: sólo se raya con golpes fuertes.
+   if(p.seat?.ride)p.seat.obj.userData.averiar?.({fuerza:p.impacto,frontal:g?abs(g.nx*sin(p.a)-g.nz*cos(p.a)):1,lado:g&&g.nx*cos(p.a)+g.nz*sin(p.a)>0?-1:1,roza:p.impacto>9})
    jugadorSalud.choque(p.impacto);mision.choque(p.impacto);camello.choque(p.impacto)
   }
   if(p.golpeUrbano){
@@ -1366,6 +1368,23 @@ function tick(now){
   const adelanto=anticipoTransito(p,mobile?90:220),corrido=Math.sign(p.v||0)*adelanto*.8
   transito(p,dt,zonaExterior(p.x,p.z)?ciudad.vecinas(p.x+sin(p.a)*corrido,p.z-cos(p.a)*corrido,260):null,adelanto)
   circular(p,dt,zonaExterior(p.x,p.z),rutaLigera,muestraLigera,blocked,posePiloto,circuitoLigero,!cargaInicial.hidden)
+  const atropello=p.movilidad.atropello
+  if(atropello){p.movilidad.atropello=null;if(cargaInicial.hidden)jugadorSalud.atropello(atropello.fuerza,atropello.tipo)}
+  const golpe=p.movilidad.estruendo
+  if(golpe){
+   // Una moto o bicicleta que se estrella sola. No es culpa del jugador: no trae policía.
+   p.movilidad.estruendo=null
+   const d=hypot(golpe.x-p.x,golpe.z-p.z)
+   if(d<55){golpe.caida=true;p.movilidad.susto={x:golpe.x,z:golpe.z,hasta:p.movilidad.reloj+1.32};ruidos.choque(min(6.4,golpe.fuerza*.6)*(1-d/60),golpe);restos.soltar(golpe,altura(golpe.x,golpe.z)+.6,min(9,golpe.fuerza))}
+  }
+  bocanada-=dt
+  if(bocanada<=0){
+   bocanada=.17
+   for(const q of p.movilidad.ligeros){
+    const rota=q.vuelco&&q.tipo==='moto'&&q.activo?q.obj.userData.averia?.frente:0
+    if(rota>.45&&q.vuelco.t<24&&hypot(q.x-p.x,q.z-p.z)<50)restos.humear(q.x,q.obj.position.y+.35,q.z,.25+.4*rota)
+   }
+  }
   if(cargaInicial.hidden)pintarPilotos(p.movilidad.ligeros,camera,dt,telefono)
   }
   if(piso.terminal.campana()&&sound&&piso.enTerminal)ruidos.campana()
